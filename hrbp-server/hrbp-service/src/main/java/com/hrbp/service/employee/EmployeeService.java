@@ -11,6 +11,8 @@ import com.hrbp.domain.employee.entity.EmpJobRecord;
 import com.hrbp.domain.employee.entity.EmpPerfRecord;
 import com.hrbp.domain.employee.mapper.EmpAttachmentMapper;
 import com.hrbp.domain.employee.mapper.EmpContractMapper;
+import com.hrbp.domain.flow.entity.CtrContract;
+import com.hrbp.domain.flow.mapper.CtrContractMapper;
 import com.hrbp.domain.employee.mapper.EmpEmployeeMapper;
 import com.hrbp.domain.employee.mapper.EmpJobRecordMapper;
 import com.hrbp.domain.employee.mapper.EmpPerfRecordMapper;
@@ -27,7 +29,8 @@ public class EmployeeService {
     private final EmpEmployeeMapper employeeMapper;
     private final EmpJobRecordMapper jobRecordMapper;
     private final EmpPerfRecordMapper perfRecordMapper;
-    private final EmpContractMapper contractMapper;
+    private final EmpContractMapper empContractMapper;
+    private final CtrContractMapper contractMapper;
     private final EmpAttachmentMapper attachmentMapper;
 
     /** 员工列表：关键字 + 部门/在职状态/入职日期区间，入职日期倒序 + 工号升序 */
@@ -60,7 +63,7 @@ public class EmployeeService {
         result.put("perfRecords", perfRecordMapper.selectList(
                 new LambdaQueryWrapper<EmpPerfRecord>().eq(EmpPerfRecord::getEmpId, id).orderByDesc(EmpPerfRecord::getEvalDate)));
         result.put("contracts", contractMapper.selectList(
-                new LambdaQueryWrapper<EmpContract>().eq(EmpContract::getEmpId, id).orderByDesc(EmpContract::getStartDate)));
+                new LambdaQueryWrapper<CtrContract>().eq(CtrContract::getEmpId, id).orderByDesc(CtrContract::getStartDate)));
         result.put("attachments", attachmentMapper.selectList(
                 new LambdaQueryWrapper<EmpAttachment>().eq(EmpAttachment::getEmpId, id).orderByDesc(EmpAttachment::getUploadDate)));
         return result;

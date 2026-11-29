@@ -1,14 +1,12 @@
 <template>
   <div v-loading="loading">
     <!-- KPI -->
-    <el-row :gutter="12" style="margin-bottom:12px">
-      <el-col :span="3" v-for="c in kpiCards" :key="c.label">
-        <el-card shadow="hover" class="stat-card">
-          <div class="label">{{ c.label }}</div>
-          <div class="value" :style="{ color: c.color }">{{ c.value }}</div>
-        </el-card>
-      </el-col>
-    </el-row>
+    <div class="p-stats">
+      <div class="p-stat" v-for="c in kpiCards" :key="c.label">
+        <div class="num" :style="{ color: c.color }">{{ c.value }}</div>
+        <div class="label">{{ c.label }}</div>
+      </div>
+    </div>
 
     <el-row :gutter="12">
       <el-col :span="12">

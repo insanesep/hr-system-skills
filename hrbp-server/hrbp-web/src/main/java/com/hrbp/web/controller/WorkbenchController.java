@@ -22,6 +22,7 @@ public class WorkbenchController {
         m.put("todos", workbenchService.todos());
         m.put("alerts", workbenchService.alerts());
         m.put("overview", workbenchService.overview());
+        m.put("schedule", workbenchService.schedule());
         return Result.ok(m);
     }
 }

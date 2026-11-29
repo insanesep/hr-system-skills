@@ -15,6 +15,7 @@ import com.hrbp.domain.flow.mapper.OffOffboardingMapper;
 import com.hrbp.domain.flow.mapper.RegRegularizationMapper;
 import com.hrbp.domain.recruit.entity.RecruitDemand;
 import com.hrbp.domain.recruit.mapper.RecruitDemandMapper;
+import com.hrbp.domain.recruit.mapper.RecruitInterviewMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -38,6 +39,7 @@ public class WorkbenchService {
     private final EstLineMapper estLineMapper;
     private final EmpEmployeeMapper employeeMapper;
     private final AttLeaveMapper leaveMapper;
+    private final RecruitInterviewMapper interviewMapper;
 
     /** 待办卡：各模块待处理计数 */
     public List<Map<String, Object>> todos() {
@@ -77,6 +79,63 @@ public class WorkbenchService {
         overdue.stream().filter(d -> d.getHeadcount() - (d.getArrived() == null ? 0 : d.getArrived()) > 0)
                 .forEach(d -> result.add(alert("高", "招聘超期", d.getDemandNo() + " " + d.getPositionName() + " 已过期望到岗日", "/hr/recruit/demand/list")));
         return result;
+    }
+
+    /** 未来七天日程：面试/入职/转正/离职/异动/合同/考勤 */
+    public List<Map<String, Object>> schedule() {
+        List<Map<String, Object>> result = new ArrayList<>();
+        LocalDate today = LocalDate.now();
+        LocalDate end = today.plusDays(7);
+        // 面试
+        List<com.hrbp.domain.recruit.entity.RecruitInterview> interviews = interviewMapper.selectList(
+                new LambdaQueryWrapper<com.hrbp.domain.recruit.entity.RecruitInterview>()
+                        .eq(com.hrbp.domain.recruit.entity.RecruitInterview::getInterviewStatus, "待面试")
+                        .ge(com.hrbp.domain.recruit.entity.RecruitInterview::getInterviewTime, today.atStartOfDay())
+                        .le(com.hrbp.domain.recruit.entity.RecruitInterview::getInterviewTime, end.plusDays(1).atStartOfDay()));
+        interviews.forEach(iv -> result.add(sched(iv.getInterviewTime().toLocalDate(), "面试",
+                "面试 · " + iv.getRound(), iv.getInterviewTime().toLocalTime().toString().substring(0, 5) + " · " + iv.getLocation() + " · 面试官 " + iv.getInterviewer(), "/hr/recruit/workbench")));
+        // 入职
+        onboardingMapper.selectList(new LambdaQueryWrapper<ObOnboarding>()
+                .eq(ObOnboarding::getDocStatus, "待入职")
+                .between(ObOnboarding::getPlanDate, today, end))
+                .forEach(o -> result.add(sched(o.getPlanDate(), "入职", "入职 · " + o.getEmpName(),
+                        o.getDeptName() + " · " + o.getPositionName() + " " + o.getJobLevel(), "/hr/onboarding/list")));
+        // 转正
+        regMapper.selectList(new LambdaQueryWrapper<RegRegularization>()
+                .in(RegRegularization::getDocStatus, "待评估", "待审批")
+                .between(RegRegularization::getTrialEnd, today, end))
+                .forEach(r -> result.add(sched(r.getTrialEnd(), "转正", "试用期结束 · " + r.getEmpName(),
+                        r.getDeptName() + " · " + r.getDocStatus(), "/hr/regularization/list")));
+        // 离职
+        offboardingMapper.selectList(new LambdaQueryWrapper<com.hrbp.domain.flow.entity.OffOffboarding>()
+                .in(com.hrbp.domain.flow.entity.OffOffboarding::getDocStatus, "待离职", "待确认")
+                .between(com.hrbp.domain.flow.entity.OffOffboarding::getLastWorkDate, today, end))
+                .forEach(o -> result.add(sched(o.getLastWorkDate(), "离职", "最后工作日 · " + o.getEmpName(),
+                        o.getDocStatus(), "/hr/offboarding/list")));
+        // 异动
+        movementMapper.selectList(new LambdaQueryWrapper<com.hrbp.domain.flow.entity.MvMovement>()
+                .eq(com.hrbp.domain.flow.entity.MvMovement::getDocStatus, "待生效")
+                .between(com.hrbp.domain.flow.entity.MvMovement::getEffectiveDate, today, end))
+                .forEach(m -> result.add(sched(m.getEffectiveDate(), "异动", "异动生效 · " + m.getEmpName() + " " + m.getMvType(),
+                        m.getToDept() + " · " + m.getToPosition(), "/hr/movement/list")));
+        // 合同
+        contractMapper.selectList(new LambdaQueryWrapper<CtrContract>()
+                .eq(CtrContract::getStatus, "生效中").isNotNull(CtrContract::getEndDate)
+                .between(CtrContract::getEndDate, today, end))
+                .forEach(c -> result.add(sched(c.getEndDate(), "合同", "合同到期 · " + c.getEmpName(),
+                        c.getContractNo(), "/hr/contract/list")));
+        result.sort(java.util.Comparator.comparing(m -> String.valueOf(m.get("date"))));
+        return result;
+    }
+
+    private Map<String, Object> sched(LocalDate date, String type, String title, String sub, String path) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("date", date.toString());
+        m.put("type", type);
+        m.put("title", title);
+        m.put("sub", sub);
+        m.put("path", path);
+        return m;
     }
 
     /** 数据卡：在编人数/可用缺额/在招需求/本月入离职 */

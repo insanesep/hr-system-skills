@@ -3,14 +3,12 @@
     <el-tabs v-model="tab">
       <!-- ========== 编制台账 ========== -->
       <el-tab-pane label="编制台账" name="ledger">
-        <el-row :gutter="12" style="margin-bottom:12px">
-          <el-col :span="4" v-for="c in statCards" :key="c.label">
-            <el-card shadow="hover" class="stat-card">
-              <div class="label">{{ c.label }}</div>
-              <div class="value" :style="{ color: c.color }">{{ c.value }}</div>
-            </el-card>
-          </el-col>
-        </el-row>
+        <div class="p-stats">
+          <div class="p-stat" v-for="c in statCards" :key="c.label">
+            <div class="num" :style="{ color: c.color }">{{ c.value }}</div>
+            <div class="label">{{ c.label }}</div>
+          </div>
+        </div>
 
         <el-card shadow="never">
           <div class="toolbar">
