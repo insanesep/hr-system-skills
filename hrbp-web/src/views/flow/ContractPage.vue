@@ -2,7 +2,11 @@
   <div>
     <PageHead icon="合" title="合同管理" sub="合同状态只向前推进：签订 → 生效 → 续签/到期/解除，同一员工同时至多一份生效中":steps="[{ label: '入职生成待签订', path: '/hr/onboarding/list' },{ label: '签订/续签/解除', active: true }]" steps-note="到期未续签自动转已到期，不自动续签" />
     
-    <QueryForm v-model="query" :fields="fields" @search="load(1)" @reset="load(1)" />
+    <QueryForm v-model="query" :fields="fields" @search="load(1)" @reset="load(1)">
+      <template #actions>
+        <el-button @click="onExport">导出</el-button>
+      </template>
+    </QueryForm>
 
     <ProTable title="合同台账" :total="total" v-model:page-num="pageNum" v-model:page-size="pageSize" :loading="loading" @refresh="load()" @page-change="load()" @size-change="load(1)">
       <el-table :data="list" border v-loading="loading">
@@ -101,6 +105,10 @@ const detailGroups = computed(() => {
 function openDetail(row) {
   detail.value = row
   detailDrawer.value = true
+}
+
+function onExport() {
+  window.open('/api/ie/export/contracts', '_blank')
 }
 
 function daysLeft(row) {

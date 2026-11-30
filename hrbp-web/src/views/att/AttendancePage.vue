@@ -7,6 +7,7 @@
         <QueryForm v-model="dailyQuery" :fields="dailyFields" @search="loadDaily(1)" @reset="loadDaily(1)">
           <template #actions>
             <el-button type="primary" @click="openPunch">补录打卡</el-button>
+            <el-button @click="importDialog = true">导入打卡</el-button>
           </template>
         </QueryForm>
         <ProTable title="日考勤" :total="dailyTotal" v-model:page-num="dailyQuery.pageNum" v-model:page-size="pageSize10" :loading="loading" @refresh="loadDaily()" @page-change="loadDaily()" @size-change="loadDaily(1)">
@@ -92,9 +93,143 @@
         </el-table>
         </ProTable>
       </el-tab-pane>
+
+      <!-- 异常处理 -->
+      <el-tab-pane label="异常处理" name="exception">
+        <QueryForm v-model="exQuery" :fields="exFields" @search="loadExceptions(1)" @reset="loadExceptions(1)" />
+        <ProTable title="考勤异常" :total="exTotal" v-model:page-num="exQuery.pageNum" :page-size="10" :loading="loading" @refresh="loadExceptions()" @page-change="loadExceptions()" @size-change="loadExceptions(1)">
+          <el-table :data="exList" border>
+            <el-table-column prop="empName" label="姓名" min-width="90" />
+            <el-table-column prop="attDate" label="日期" width="110" />
+            <el-table-column prop="exceptionType" label="异常类型" width="100">
+              <template #default="{ row }"><el-tag size="small" type="danger">{{ row.exceptionType }}</el-tag></template>
+            </el-table-column>
+            <el-table-column prop="status" label="状态" width="90">
+              <template #default="{ row }">
+                <el-tag size="small" :type="{ 待处理: 'warning', 已处理: 'success', 已忽略: 'info' }[row.status]">{{ row.status }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column prop="handleNote" label="处理备注" min-width="160" />
+            <el-table-column label="操作" width="140" fixed="right">
+              <template #default="{ row }">
+                <el-button v-if="row.status === '待处理'" link type="success" @click="onHandle(row, '处理')">处理</el-button>
+                <el-button v-if="row.status === '待处理'" link type="info" @click="onHandle(row, '忽略')">忽略</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </ProTable>
+      </el-tab-pane>
+
+      <!-- 考勤规则 -->
+      <el-tab-pane label="考勤规则" name="rules">
+        <el-tabs v-model="rulesTab" type="border-card">
+          <el-tab-pane label="班次" name="shift">
+            <div class="toolbar">
+              <el-button type="primary" size="small" @click="openShift()">新增班次</el-button>
+            </div>
+            <el-table :data="shifts" border>
+              <el-table-column prop="shiftName" label="班次名称" width="140" />
+              <el-table-column prop="workStart" label="上班时间" width="110" />
+              <el-table-column prop="workEnd" label="下班时间" width="110" />
+              <el-table-column prop="checkTimes" label="打卡次数" width="90" align="right" />
+              <el-table-column prop="flexibleMinutes" label="弹性(分钟)" width="100" align="right" />
+              <el-table-column label="跨天" width="70">
+                <template #default="{ row }">{{ row.crossDay ? '是' : '否' }}</template>
+              </el-table-column>
+              <el-table-column label="操作" width="90">
+                <template #default="{ row }">
+                  <el-button link type="primary" @click="openShift(row)">编辑</el-button>
+                </template>
+              </el-table-column>
+            </el-table>
+          </el-tab-pane>
+          <el-tab-pane label="考勤组" name="group">
+            <div class="toolbar">
+              <el-button type="primary" size="small" @click="openGroup()">新增考勤组</el-button>
+            </div>
+            <el-table :data="groups" border>
+              <el-table-column prop="groupName" label="考勤组" min-width="140" />
+              <el-table-column prop="orgScope" label="组织范围" min-width="140" />
+              <el-table-column label="班次" width="110">
+                <template #default="{ row }">{{ shiftName(row.shiftId) }}</template>
+              </el-table-column>
+              <el-table-column prop="lateTolerance" label="迟到容差(分)" width="110" align="right" />
+              <el-table-column prop="confirmDeadline" label="确认截止日" width="110" align="right" />
+              <el-table-column label="操作" width="90">
+                <template #default="{ row }">
+                  <el-button link type="primary" @click="openGroup(row)">编辑</el-button>
+                </template>
+              </el-table-column>
+            </el-table>
+          </el-tab-pane>
+          <el-tab-pane label="节假日" name="holiday">
+            <div class="toolbar">
+              <el-button type="primary" size="small" @click="openHoliday()">新增节假日</el-button>
+            </div>
+            <el-table :data="holidays" border>
+              <el-table-column prop="holidayDate" label="日期" width="120" />
+              <el-table-column prop="holidayName" label="名称" min-width="140" />
+              <el-table-column prop="holidayType" label="类型" width="110">
+                <template #default="{ row }">
+                  <el-tag size="small" :type="row.holidayType === '节假日' ? 'success' : 'warning'">{{ row.holidayType }}</el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column label="操作" width="90">
+                <template #default="{ row }">
+                  <el-popconfirm title="确认删除？" @confirm="onDelHoliday(row)">
+                    <template #reference><el-button link type="danger">删除</el-button></template>
+                  </el-popconfirm>
+                </template>
+              </el-table-column>
+            </el-table>
+          </el-tab-pane>
+        </el-tabs>
+      </el-tab-pane>
     </el-tabs>
 
     <DetailDrawer v-model="dailyDrawer" title="日考勤详情" :groups="dailyGroups" />
+
+    <ImportDialog v-model="importDialog" title="导入打卡记录" type="punch"
+                    columns="工号,姓名,日期,上班打卡,下班打卡"
+                    :tpl-headers="['工号','姓名','日期','上班打卡','下班打卡']"
+                    @done="loadDaily(1)" />
+
+    <FormDrawer v-model="shiftDialog" :title="shiftForm.id ? '编辑班次' : '新增班次'" :width="440" submit-text="保存" @submit="onSaveShift">
+      <el-form :model="shiftForm" label-width="90px">
+        <el-form-item label="班次名称" required><el-input v-model="shiftForm.shiftName" /></el-form-item>
+        <el-form-item label="上班时间" required><el-time-picker v-model="shiftForm.workStart" value-format="HH:mm:ss" style="width:100%" /></el-form-item>
+        <el-form-item label="下班时间" required><el-time-picker v-model="shiftForm.workEnd" value-format="HH:mm:ss" style="width:100%" /></el-form-item>
+        <el-form-item label="打卡次数"><el-input-number v-model="shiftForm.checkTimes" :min="1" :max="4" /></el-form-item>
+        <el-form-item label="弹性分钟"><el-input-number v-model="shiftForm.flexibleMinutes" :min="0" :max="120" /></el-form-item>
+        <el-form-item label="跨天"><el-switch v-model="shiftForm.crossDay" :active-value="1" :inactive-value="0" /></el-form-item>
+      </el-form>
+    </FormDrawer>
+
+    <FormDrawer v-model="groupDialog" :title="groupForm.id ? '编辑考勤组' : '新增考勤组'" :width="440" submit-text="保存" @submit="onSaveGroup">
+      <el-form :model="groupForm" label-width="100px">
+        <el-form-item label="考勤组名称" required><el-input v-model="groupForm.groupName" /></el-form-item>
+        <el-form-item label="组织范围"><el-input v-model="groupForm.orgScope" /></el-form-item>
+        <el-form-item label="班次" required>
+          <el-select v-model="groupForm.shiftId">
+            <el-option v-for="s in shifts" :key="s.id" :label="s.shiftName" :value="Number(s.id)" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="迟到容差(分)"><el-input-number v-model="groupForm.lateTolerance" :min="0" :max="60" /></el-form-item>
+        <el-form-item label="确认截止日"><el-input-number v-model="groupForm.confirmDeadline" :min="1" :max="28" /></el-form-item>
+      </el-form>
+    </FormDrawer>
+
+    <FormDrawer v-model="holidayDialog" title="新增节假日" :width="440" submit-text="保存" @submit="onSaveHoliday">
+      <el-form :model="holidayForm" label-width="90px">
+        <el-form-item label="日期" required><el-date-picker v-model="holidayForm.holidayDate" value-format="YYYY-MM-DD" style="width:100%" /></el-form-item>
+        <el-form-item label="名称" required><el-input v-model="holidayForm.holidayName" /></el-form-item>
+        <el-form-item label="类型">
+          <el-radio-group v-model="holidayForm.holidayType">
+            <el-radio value="节假日">节假日</el-radio><el-radio value="调休工作日">调休工作日</el-radio>
+          </el-radio-group>
+        </el-form-item>
+      </el-form>
+    </FormDrawer>
     <DetailDrawer v-model="monthDrawer" title="月度汇总详情" :groups="monthGroups" />
     <DetailDrawer v-model="leaveDrawer" title="假勤申请详情" :groups="leaveGroups" />
 
@@ -146,14 +281,90 @@
 import { ref, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { getAttRecordPage, punch, getLeavePage, createLeave, approveLeave, getMonthPage, changeMonthStatus } from '../../api/att'
+import { getShifts, saveShift, getAttGroups, saveAttGroup, getHolidays, saveHoliday, deleteHoliday, getExceptions, handleException } from '../../api/ie'
 import { getAllEmployees } from '../../api/employee'
 import PageHead from '../../components/PageHead.vue'
 import QueryForm from '../../components/QueryForm.vue'
 import FormDrawer from '../../components/FormDrawer.vue'
 import ProTable from '../../components/ProTable.vue'
+import ImportDialog from '../../components/ImportDialog.vue'
 import DetailDrawer from '../../components/DetailDrawer.vue'
 
 const tab = ref('daily')
+const rulesTab = ref('shift')
+const importDialog = ref(false)
+const shifts = ref([])
+const groups = ref([])
+const holidays = ref([])
+const exList = ref([])
+const exTotal = ref(0)
+const exQuery = ref({ status: undefined, keyword: undefined, pageNum: 1 })
+const exFields = [
+  { key: 'keyword', label: '姓名', type: 'input', width: '130px' },
+  { key: 'status', label: '状态', type: 'select', options: ['待处理', '已处理', '已忽略'], width: '120px' }
+]
+const shiftDialog = ref(false)
+const shiftForm = ref({})
+const groupDialog = ref(false)
+const groupForm = ref({})
+const holidayDialog = ref(false)
+const holidayForm = ref({})
+
+async function loadExceptions(reset) {
+  if (reset) exQuery.value.pageNum = 1
+  const d = await getExceptions({ status: exQuery.value.status || undefined, keyword: exQuery.value.keyword || undefined, pageNum: exQuery.value.pageNum, pageSize: 10 })
+  exList.value = d.list; exTotal.value = d.total
+}
+async function onHandle(row, action) {
+  const { value } = await ElMessageBox.prompt(action === '处理' ? '处理备注' : '忽略原因', action, { confirmButtonText: '确认', cancelButtonText: '取消' })
+  await handleException(row.id, action, value || '')
+  ElMessage.success('已' + action)
+  loadExceptions()
+}
+async function loadRules() {
+  shifts.value = await getShifts()
+  groups.value = await getAttGroups()
+  holidays.value = await getHolidays()
+}
+function shiftName(id) {
+  const s = shifts.value.find(x => Number(x.id) === Number(id))
+  return s ? s.shiftName : '—'
+}
+function openShift(row) {
+  shiftForm.value = row ? { ...row, id: Number(row.id) } : { checkTimes: 2, flexibleMinutes: 0, crossDay: 0 }
+  shiftDialog.value = true
+}
+async function onSaveShift() {
+  await saveShift(shiftForm.value)
+  ElMessage.success('已保存')
+  shiftDialog.value = false
+  loadRules()
+}
+function openGroup(row) {
+  groupForm.value = row ? { ...row, id: Number(row.id) } : { lateTolerance: 10, confirmDeadline: 5, shiftId: shifts.value[0]?.id && Number(shifts.value[0].id) }
+  groupDialog.value = true
+}
+async function onSaveGroup() {
+  await saveAttGroup(groupForm.value)
+  ElMessage.success('已保存')
+  groupDialog.value = false
+  loadRules()
+}
+function openHoliday() {
+  holidayForm.value = { holidayType: '节假日' }
+  holidayDialog.value = true
+}
+async function onSaveHoliday() {
+  await saveHoliday(holidayForm.value)
+  ElMessage.success('已保存')
+  holidayDialog.value = false
+  loadRules()
+}
+async function onDelHoliday(row) {
+  await deleteHoliday(row.id)
+  ElMessage.success('已删除')
+  loadRules()
+}
 const dailyDrawer = ref(false)
 const monthDrawer = ref(false)
 const leaveDrawer = ref(false)
@@ -294,7 +505,7 @@ async function onApproveLeave(row, pass) {
 }
 
 onMounted(async () => {
-  loadDaily(); loadMonth(); loadLeave()
+  loadDaily(); loadMonth(); loadLeave(); loadExceptions(); loadRules()
   employees.value = await getAllEmployees()
 })
 </script>

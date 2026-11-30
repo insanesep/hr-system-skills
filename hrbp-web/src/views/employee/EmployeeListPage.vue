@@ -2,7 +2,11 @@
   <div>
     <PageHead icon="档" title="员工资料" sub="查询员工人事档案，查看明细与附件" />
 
-    <QueryForm v-model="query" :fields="fields" @search="load(1)" @reset="load(1)" />
+    <QueryForm v-model="query" :fields="fields" @search="load(1)" @reset="load(1)">
+      <template #actions>
+        <el-button @click="onExport">导出</el-button>
+      </template>
+    </QueryForm>
 
     <ProTable title="员工列表" :total="total" v-model:page-num="query.pageNum" v-model:page-size="query.pageSize" :loading="loading" @refresh="load()" @page-change="load()" @size-change="load(1)">
       <el-table :data="list" border>
@@ -87,6 +91,10 @@ async function load(reset) {
   } finally {
     loading.value = false
   }
+}
+
+function onExport() {
+  window.open('/api/ie/export/employees', '_blank')
 }
 
 function goDetail(row) {

@@ -17,6 +17,8 @@
       <QueryForm v-model="query" :fields="fields" @search="load(1)" @reset="load(1)">
         <template #actions>
           <el-button type="primary" @click="openCreate">新建需求</el-button>
+          <el-button @click="importDialog = true">批量导入</el-button>
+          <el-button @click="onExport">导出</el-button>
         </template>
       </QueryForm>
 
@@ -60,6 +62,11 @@
         </el-table-column>
       </el-table>
     </ProTable>
+
+    <ImportDialog v-model="importDialog" title="批量导入需求" type="demand"
+                    columns="组织路径,职位,职级,岗位类别,用工形式,需求人数,招聘季度,期望到岗,业务终面人,招聘负责人"
+                    :tpl-headers="['组织路径','职位','职级','岗位类别','用工形式','需求人数','招聘季度','期望到岗','业务终面人','招聘负责人']"
+                    @done="load(1)" />
 
     <!-- 新建需求 -->
     <FormDrawer v-model="createDialog" title="新建招聘需求" :width="620" submit-text="创建（草稿）" @submit="onCreate">
@@ -175,6 +182,7 @@ import PageHead from '../../components/PageHead.vue'
 import QueryForm from '../../components/QueryForm.vue'
 import ApprovalTimeline from '../../components/ApprovalTimeline.vue'
 import FormDrawer from '../../components/FormDrawer.vue'
+import ImportDialog from '../../components/ImportDialog.vue'
 import ProTable from '../../components/ProTable.vue'
 
 const fields = [
@@ -287,6 +295,11 @@ async function onClose(row) {
 
 // 详情
 const drawer = ref(false)
+const importDialog = ref(false)
+
+function onExport() {
+  window.open('/api/ie/export/demands', '_blank')
+}
 const detail = ref(null)
 const grantDialog = ref(false)
 const grantName = ref('')

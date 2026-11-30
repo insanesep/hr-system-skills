@@ -43,6 +43,48 @@
           </el-table>
         </el-tab-pane>
 
+        <!-- 岗位映射 -->
+        <el-tab-pane label="岗位映射" name="mapping">
+          <div class="p-stats" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr))">
+            <div class="p-stat" v-for="c in mappingCards" :key="c.label">
+              <div class="num" :style="{ color: c.color }">{{ c.value }}</div>
+              <div class="label">{{ c.label }}</div>
+            </div>
+          </div>
+          <QueryForm v-model="mappingQuery" :fields="mappingFields" @search="loadMapping(1)" @reset="loadMapping(1)">
+            <template #actions>
+              <el-button type="primary" @click="onRefresh">刷新映射</el-button>
+            </template>
+          </QueryForm>
+          <ProTable title="岗位映射台账" :total="mappingTotal" v-model:page-num="mappingQuery.pageNum" :page-size="10" :loading="mappingLoading" @refresh="loadMapping()" @page-change="loadMapping()" @size-change="loadMapping(1)">
+            <el-table :data="mappingList" border>
+              <el-table-column prop="empNo" label="工号" width="90" />
+              <el-table-column prop="empName" label="姓名" width="90" />
+              <el-table-column prop="currentPosition" label="当前职位" min-width="160" />
+              <el-table-column prop="jobLevel" label="职级" width="70" />
+              <el-table-column prop="stdPositionName" label="标准职位" min-width="160">
+                <template #default="{ row }">{{ row.stdPositionName || '—' }}</template>
+              </el-table-column>
+              <el-table-column prop="matchResult" label="匹配结果" width="110">
+                <template #default="{ row }">
+                  <el-tag size="small" :type="matchType(row.matchResult)">{{ row.matchResult }}</el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column prop="switchStatus" label="切换状态" width="100">
+                <template #default="{ row }">
+                  <el-tag size="small" :type="{ 待处理: 'warning', 待切换: 'warning', 已切换: 'success', 无需切换: 'info', 已忽略: 'info' }[row.switchStatus]">{{ row.switchStatus }}</el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column label="操作" width="140" fixed="right">
+                <template #default="{ row }">
+                  <el-button v-if="['待处理','待切换'].includes(row.switchStatus) && row.stdPositionId" link type="success" @click="onSwitch(row)">切换</el-button>
+                  <el-button v-if="['待处理','待切换'].includes(row.switchStatus)" link type="info" @click="onIgnore(row)">忽略</el-button>
+                </template>
+              </el-table-column>
+            </el-table>
+          </ProTable>
+        </el-tab-pane>
+
         <!-- 标准职位 -->
         <el-tab-pane label="标准职位" name="position">
           <div class="toolbar">
@@ -136,6 +178,57 @@ import { ElMessage } from 'element-plus'
 import { getLevelMatrix, getFamilies, saveFamily, getPositions, createPosition, updatePosition, changePositionStatus } from '../../api/org'
 
 const tab = ref('level')
+const mappingQuery = ref({ matchResult: undefined, switchStatus: undefined, keyword: undefined, pageNum: 1 })
+const mappingFields = [
+  { key: 'keyword', label: '关键字', type: 'input', placeholder: '姓名 / 职位', width: '150px' },
+  { key: 'matchResult', label: '匹配结果', type: 'select', options: ['一致', '命名不一致', '职级错配', '层级未建设', '序列未建设', '无法匹配'], width: '150px' },
+  { key: 'switchStatus', label: '切换状态', type: 'select', options: ['待处理', '待切换', '已切换', '无需切换', '已忽略'], width: '130px' }
+]
+const mappingList = ref([])
+const mappingTotal = ref(0)
+const mappingLoading = ref(false)
+const mappingStats = ref({})
+const mappingCards = computed(() => [
+  { label: '一致', value: mappingStats.value['一致'] ?? '—', color: '#15803d' },
+  { label: '命名不一致', value: mappingStats.value['命名不一致'] ?? '—', color: '#b45309' },
+  { label: '职级错配', value: mappingStats.value['职级错配'] ?? '—', color: '#b91c1c' },
+  { label: '无法匹配', value: mappingStats.value['无法匹配'] ?? '—', color: '#6b7280' },
+  { label: '待切换', value: mappingStats.value['待切换'] ?? '—', color: '#2563eb' },
+  { label: '已切换', value: mappingStats.value['已切换'] ?? '—', color: '#15803d' }
+])
+
+function matchType(r) {
+  return { 一致: 'success', 命名不一致: 'warning', 职级错配: 'danger', 层级未建设: 'info', 序列未建设: 'info', 无法匹配: 'info' }[r] || 'info'
+}
+
+async function loadMapping(reset) {
+  if (reset) mappingQuery.value.pageNum = 1
+  mappingLoading.value = true
+  try {
+    const d = await getMappingPage({ matchResult: mappingQuery.value.matchResult || undefined, switchStatus: mappingQuery.value.switchStatus || undefined, keyword: mappingQuery.value.keyword || undefined, pageNum: mappingQuery.value.pageNum, pageSize: 10 })
+    mappingList.value = d.list; mappingTotal.value = d.total
+    mappingStats.value = await getMappingStats()
+  } finally { mappingLoading.value = false }
+}
+
+async function onRefresh() {
+  const r = await refreshMapping()
+  ElMessage.success('映射已刷新：新建 ' + r.created + '，更新 ' + r.updated)
+  loadMapping(1)
+}
+
+async function onSwitch(row) {
+  await ElMessageBox.confirm('将员工职位切换为标准职位「' + row.stdPositionName + '」？仅更正职位名称，不改变组织/职级/编制', '切换确认', { type: 'warning' })
+  await switchMapping(row.id)
+  ElMessage.success('已切换并写入成长记录')
+  loadMapping()
+}
+
+async function onIgnore(row) {
+  await ignoreMapping(row.id)
+  ElMessage.success('已忽略')
+  loadMapping()
+}
 const matrix = ref({})
 const families = ref([])
 const positions = ref([])
@@ -201,7 +294,7 @@ async function onStatus(row, status) {
   await loadPositions()
 }
 
-onMounted(loadAll)
+onMounted(() => { loadAll(); loadMapping() })
 </script>
 
 <style scoped>

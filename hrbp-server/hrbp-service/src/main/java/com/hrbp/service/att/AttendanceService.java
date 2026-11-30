@@ -9,7 +9,15 @@ import com.hrbp.domain.att.entity.AttMonth;
 import com.hrbp.domain.att.entity.AttRecord;
 import com.hrbp.domain.att.mapper.AttLeaveMapper;
 import com.hrbp.domain.att.mapper.AttMonthMapper;
+import com.hrbp.domain.att.entity.AttException;
+import com.hrbp.domain.att.entity.AttGroup;
+import com.hrbp.domain.att.entity.AttHoliday;
+import com.hrbp.domain.att.entity.AttShift;
+import com.hrbp.domain.att.mapper.AttExceptionMapper;
+import com.hrbp.domain.att.mapper.AttGroupMapper;
+import com.hrbp.domain.att.mapper.AttHolidayMapper;
 import com.hrbp.domain.att.mapper.AttRecordMapper;
+import com.hrbp.domain.att.mapper.AttShiftMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +32,10 @@ public class AttendanceService {
     private final AttRecordMapper recordMapper;
     private final AttLeaveMapper leaveMapper;
     private final AttMonthMapper monthMapper;
+    private final AttShiftMapper shiftMapper;
+    private final AttGroupMapper groupMapper;
+    private final AttHolidayMapper holidayMapper;
+    private final AttExceptionMapper exceptionMapper;
 
     public PageResult<AttRecord> recordPage(Long empId, String attDate, String dayStatus, long pageNum, long pageSize) {
         LambdaQueryWrapper<AttRecord> qw = new LambdaQueryWrapper<>();
@@ -60,6 +72,21 @@ public class AttendanceService {
         r.setDayStatus(status);
         r.setExceptionType(ex);
         if (r.getId() == null) recordMapper.insert(r); else recordMapper.updateById(r);
+        // 自动生成考勤异常
+        if ("迟到".equals(status) || "早退".equals(status) || "缺卡".equals(status) || "旷工".equals(status)) {
+            AttException dup = exceptionMapper.selectOne(new LambdaQueryWrapper<AttException>()
+                    .eq(AttException::getEmpId, empId).eq(AttException::getAttDate, date)
+                    .eq(AttException::getExceptionType, status));
+            if (dup == null) {
+                AttException e = new AttException();
+                e.setEmpId(empId);
+                e.setEmpName(empName);
+                e.setAttDate(date);
+                e.setExceptionType(status);
+                e.setStatus("待处理");
+                exceptionMapper.insert(e);
+            }
+        }
         return r;
     }
 
@@ -148,5 +175,60 @@ public class AttendanceService {
         }
         am.setStatus(status);
         monthMapper.updateById(am);
+    }
+
+    // ========== 考勤规则 ==========
+    public List<AttShift> listShifts() {
+        return shiftMapper.selectList(new LambdaQueryWrapper<AttShift>().orderByAsc(AttShift::getId));
+    }
+
+    @Transactional
+    public AttShift saveShift(AttShift shift) {
+        if (shift.getId() == null) shiftMapper.insert(shift); else shiftMapper.updateById(shift);
+        return shift;
+    }
+
+    public List<AttGroup> listGroups() {
+        return groupMapper.selectList(new LambdaQueryWrapper<AttGroup>().orderByAsc(AttGroup::getId));
+    }
+
+    @Transactional
+    public AttGroup saveGroup(AttGroup group) {
+        if (group.getId() == null) groupMapper.insert(group); else groupMapper.updateById(group);
+        return group;
+    }
+
+    public List<AttHoliday> listHolidays() {
+        return holidayMapper.selectList(new LambdaQueryWrapper<AttHoliday>().orderByAsc(AttHoliday::getHolidayDate));
+    }
+
+    @Transactional
+    public AttHoliday saveHoliday(AttHoliday h) {
+        if (h.getId() == null) holidayMapper.insert(h); else holidayMapper.updateById(h);
+        return h;
+    }
+
+    @Transactional
+    public void deleteHoliday(Long id) {
+        holidayMapper.deleteById(id);
+    }
+
+    // ========== 考勤异常 ==========
+    public PageResult<AttException> exceptionPage(String status, String keyword, long pageNum, long pageSize) {
+        LambdaQueryWrapper<AttException> qw = new LambdaQueryWrapper<>();
+        if (status != null && !status.isBlank()) qw.eq(AttException::getStatus, status);
+        if (keyword != null && !keyword.isBlank()) qw.like(AttException::getEmpName, keyword);
+        qw.orderByDesc(AttException::getAttDate);
+        return PageResult.of(exceptionMapper.selectPage(new Page<>(pageNum, pageSize), qw));
+    }
+
+    @Transactional
+    public void handleException(Long id, String action, String note) {
+        AttException e = exceptionMapper.selectById(id);
+        if (e == null) throw new BizException("异常不存在");
+        if (!"待处理".equals(e.getStatus())) throw new BizException("已处理过");
+        e.setStatus("处理".equals(action) ? "已处理" : "已忽略");
+        e.setHandleNote(note);
+        exceptionMapper.updateById(e);
     }
 }

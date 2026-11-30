@@ -15,6 +15,8 @@
         <QueryForm v-model="query" :fields="fields" @search="load(1)" @reset="load(1)">
           <template #actions>
             <el-button type="primary" @click="openCreate">新增编制</el-button>
+            <el-button @click="importDialog = true">批量导入</el-button>
+            <el-button @click="onExport">导出</el-button>
           </template>
         </QueryForm>
 
@@ -112,6 +114,11 @@
         </el-card>
       </el-tab-pane>
     </el-tabs>
+
+    <ImportDialog v-model="importDialog" title="批量导入编制" type="est"
+                    columns="编制计划,年度,组织L1,组织L2,组织L3,职位,职级,用工形式,数量,开始日期,结束日期"
+                    :tpl-headers="['编制计划','年度','组织L1','组织L2','组织L3','职位','职级','用工形式','数量','开始日期','结束日期']"
+                    @done="load(1)" />
 
     <!-- 新增编制 -->
     <FormDrawer v-model="createDialog" title="新增编制" :width="600" submit-text="提交" @submit="onCreate">
@@ -224,6 +231,7 @@ import { getDeptTree, getPositions } from '../../api/org'
 import PageHead from '../../components/PageHead.vue'
 import QueryForm from '../../components/QueryForm.vue'
 import FormDrawer from '../../components/FormDrawer.vue'
+import ImportDialog from '../../components/ImportDialog.vue'
 import ProTable from '../../components/ProTable.vue'
 import ApprovalTimeline from '../../components/ApprovalTimeline.vue'
 
@@ -365,6 +373,11 @@ async function onToggle(row, enable) {
 
 // 详情
 const detailDrawer = ref(false)
+const importDialog = ref(false)
+
+function onExport() {
+  window.open('/api/ie/export/est', '_blank')
+}
 const incumbents = ref([])
 const logs = ref([])
 
