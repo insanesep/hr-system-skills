@@ -22,6 +22,11 @@
             </template>
           </el-table-column>
           <el-table-column prop="dataSource" label="来源" min-width="100" />
+          <el-table-column label="操作" width="90" fixed="right">
+            <template #default="{ row }">
+              <el-button link type="primary" @click="openDailyDetail(row)">详情</el-button>
+            </template>
+          </el-table-column>
         </el-table>
         </ProTable>
       </el-tab-pane>
@@ -48,6 +53,7 @@
             <template #default="{ row }">
               <el-button v-if="row.status === '待确认'" link type="primary" @click="onMonth(row, '已确认')">确认</el-button>
               <el-button v-if="row.status === '已确认'" link type="success" @click="onMonth(row, '已锁定')">锁定</el-button>
+              <el-button link type="primary" @click="openMonthDetail(row)">详情</el-button>
             </template>
           </el-table-column>
         </el-table>
@@ -80,12 +86,17 @@
             <template #default="{ row }">
               <el-button v-if="row.approveStatus === '待审批'" link type="success" @click="onApproveLeave(row, true)">通过</el-button>
               <el-button v-if="row.approveStatus === '待审批'" link type="danger" @click="onApproveLeave(row, false)">驳回</el-button>
+              <el-button link type="primary" @click="openLeaveDetail(row)">详情</el-button>
             </template>
           </el-table-column>
         </el-table>
         </ProTable>
       </el-tab-pane>
     </el-tabs>
+
+    <DetailDrawer v-model="dailyDrawer" title="日考勤详情" :groups="dailyGroups" />
+    <DetailDrawer v-model="monthDrawer" title="月度汇总详情" :groups="monthGroups" />
+    <DetailDrawer v-model="leaveDrawer" title="假勤申请详情" :groups="leaveGroups" />
 
     <!-- 补录打卡 -->
     <FormDrawer v-model="punchDialog" title="补录打卡" :width="480" submit-text="保存" @submit="onPunch">
@@ -132,7 +143,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { getAttRecordPage, punch, getLeavePage, createLeave, approveLeave, getMonthPage, changeMonthStatus } from '../../api/att'
 import { getAllEmployees } from '../../api/employee'
@@ -140,8 +151,62 @@ import PageHead from '../../components/PageHead.vue'
 import QueryForm from '../../components/QueryForm.vue'
 import FormDrawer from '../../components/FormDrawer.vue'
 import ProTable from '../../components/ProTable.vue'
+import DetailDrawer from '../../components/DetailDrawer.vue'
 
 const tab = ref('daily')
+const dailyDrawer = ref(false)
+const monthDrawer = ref(false)
+const leaveDrawer = ref(false)
+const detailRow = ref(null)
+
+const dailyGroups = computed(() => {
+  const d = detailRow.value || {}
+  return [{ title: '日考勤', fields: [
+    { label: '姓名', value: d.empName },
+    { label: '日期', value: d.attDate },
+    { label: '班次', value: d.shiftName },
+    { label: '上班打卡', value: d.checkIn },
+    { label: '下班打卡', value: d.checkOut },
+    { label: '日状态', value: d.dayStatus, tag: true, tagType: 'primary' },
+    { label: '异常类型', value: d.exceptionType },
+    { label: '数据来源', value: d.dataSource }
+  ] }]
+})
+const monthGroups = computed(() => {
+  const d = detailRow.value || {}
+  return [{ title: '月度汇总', fields: [
+    { label: '姓名', value: d.empName },
+    { label: '月份', value: d.month },
+    { label: '应出勤', value: d.shouldDays },
+    { label: '实际出勤', value: d.actualDays },
+    { label: '迟到次数', value: d.lateCount },
+    { label: '早退次数', value: d.earlyCount },
+    { label: '缺卡次数', value: d.missCount },
+    { label: '旷工次数', value: d.absentCount },
+    { label: '请假时长(h)', value: d.leaveHours },
+    { label: '加班时长(h)', value: d.overtimeHours },
+    { label: '出差天数', value: d.travelDays },
+    { label: '状态', value: d.status, tag: true, tagType: 'success' }
+  ] }]
+})
+const leaveGroups = computed(() => {
+  const d = detailRow.value || {}
+  return [{ title: '假勤申请', fields: [
+    { label: '单号', value: d.leaveNo },
+    { label: '姓名', value: d.empName },
+    { label: '类型', value: d.leaveType, tag: true, tagType: 'primary' },
+    { label: '子类', value: d.subType },
+    { label: '开始时间', value: fmt(d.startTime) },
+    { label: '结束时间', value: fmt(d.endTime) },
+    { label: '时长(h)', value: d.hours },
+    { label: '审批状态', value: d.approveStatus, tag: true, tagType: 'warning' },
+    { label: '事由', value: d.reason, full: true }
+  ] }]
+})
+
+function openDailyDetail(row) { detailRow.value = row; dailyDrawer.value = true }
+function openMonthDetail(row) { detailRow.value = row; monthDrawer.value = true }
+function openLeaveDetail(row) { detailRow.value = row; leaveDrawer.value = true }
 const pageSize10 = ref(10)
 const loading = ref(false)
 const employees = ref([])

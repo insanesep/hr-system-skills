@@ -28,15 +28,18 @@
             <el-tag size="small" :type="{ 待评估: 'primary', 待审批: 'warning', 已转正: 'success', 已延期: 'warning', 未通过: 'danger' }[row.docStatus]">{{ row.docStatus }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="150" fixed="right">
+        <el-table-column label="操作" width="210" fixed="right">
           <template #default="{ row }">
             <el-button v-if="row.docStatus === '待评估'" link type="primary" @click="openEval(row)">评估</el-button>
             <el-button v-if="row.docStatus === '待审批'" link type="success" @click="onApprove(row, true)">通过</el-button>
             <el-button v-if="row.docStatus === '待审批'" link type="danger" @click="onApprove(row, false)">不通过</el-button>
+                      <el-button link type="primary" @click="openDetail(row)">详情</el-button>
           </template>
         </el-table-column>
         <template #empty><el-empty description="暂无转正单" /></template>
       </el-table>
+
+    <DetailDrawer v-model="detailDrawer" :title="detailTitle" :groups="detailGroups" />
     </ProTable>
 
     <FormDrawer v-model="dialog" title="转正评估" :width="480" submit-text="提交评估" @submit="onEval">
@@ -55,17 +58,47 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import PageHead from '../../components/PageHead.vue'
 import QueryForm from '../../components/QueryForm.vue'
 import FormDrawer from '../../components/FormDrawer.vue'
 import ProTable from '../../components/ProTable.vue'
+import DetailDrawer from '../../components/DetailDrawer.vue'
 import { getRegPage, submitRegEval, approveReg } from '../../api/flow'
 
 const list = ref([])
 const total = ref(0)
 const loading = ref(false)
+const detailDrawer = ref(false)
+const detail = ref(null)
+const detailTitle = computed(() => (detail.value?.empName || '') + ' 转正详情')
+const detailGroups = computed(() => {
+  const d = detail.value || {}
+  return [{
+    title: '转正信息', fields: [
+      { label: '转正单号', value: d.regNo },
+      { label: '姓名', value: d.empName },
+      { label: '部门', value: d.deptName },
+      { label: '职位', value: d.positionName },
+      { label: '职级', value: d.jobLevel },
+      { label: '试用期起', value: d.trialStart },
+      { label: '试用期止', value: d.trialEnd },
+      { label: '试用期月数', value: d.trialMonths },
+      { label: '转正类型', value: d.regType },
+      { label: '评估总分', value: d.evalScore },
+      { label: '评估结论', value: d.evalConclusion },
+      { label: '单据状态', value: d.docStatus, tag: true, tagType: 'success' },
+      { label: '实际转正日期', value: d.actualDate },
+      { label: '来源入职单', value: d.onboardNo, full: true }
+    ]
+  }]
+})
+
+function openDetail(row) {
+  detail.value = row
+  detailDrawer.value = true
+}
 const pageNum = ref(1)
 const pageSize = ref(10)
 const query = ref({ keyword: undefined, docStatus: undefined })

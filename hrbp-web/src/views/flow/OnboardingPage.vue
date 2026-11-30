@@ -30,20 +30,28 @@
             <el-tag size="small" :type="{ 待入职: 'primary', 已入职: 'success', 未到岗: 'danger', 已取消: 'info' }[row.docStatus]">{{ row.docStatus }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="180" fixed="right">
+        <el-table-column label="操作" width="230" fixed="right">
           <template #default="{ row }">
             <el-button v-if="row.docStatus === '待入职'" link type="success" @click="onConfirm(row)">确认入职</el-button>
             <el-button v-if="row.docStatus === '待入职'" link type="danger" @click="onAbsent(row)">标记未到岗</el-button>
+                      <el-button link type="primary" @click="openDetail(row)">详情</el-button>
           </template>
         </el-table-column>
         <template #empty><el-empty description="暂无入职单" /></template>
       </el-table>
+
+    <DetailDrawer v-model="detailDrawer" :title="detailTitle" :groups="detailGroups" />
     </ProTable>
 
     <FormDrawer v-model="dialog" title="新建入职单" :width="560" submit-text="创建" @submit="onCreate">
       <el-form :model="form" label-width="90px">
         <el-form-item label="姓名" required><el-input v-model="form.empName" /></el-form-item>
         <el-form-item label="手机号"><el-input v-model="form.phone" /></el-form-item>
+        <el-form-item label="雇佣关系">
+          <el-select v-model="form.hireRelation">
+            <el-option v-for="h in ['全职','实习生','劳务外包','兼职']" :key="h" :label="h" :value="h" />
+          </el-select>
+        </el-form-item>
         <el-form-item label="部门" required>
           <el-cascader v-model="deptPath" :options="deptTree" :props="{ label: 'deptName', value: 'id' }" style="width:100%" />
         </el-form-item>
@@ -68,18 +76,58 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import PageHead from '../../components/PageHead.vue'
 import QueryForm from '../../components/QueryForm.vue'
 import FormDrawer from '../../components/FormDrawer.vue'
 import ProTable from '../../components/ProTable.vue'
+import DetailDrawer from '../../components/DetailDrawer.vue'
 import { getOnboardingPage, createOnboarding, confirmOnboarding, absentOnboarding } from '../../api/flow'
 import { getDeptTree } from '../../api/org'
 
 const list = ref([])
 const total = ref(0)
 const loading = ref(false)
+const detailDrawer = ref(false)
+const detail = ref(null)
+const detailTitle = computed(() => (detail.value?.empName || '') + ' 入职详情')
+const detailGroups = computed(() => {
+  const d = detail.value || {}
+  return [
+    { title: '入职信息', fields: [
+      { label: '入职单号', value: d.onboardNo },
+      { label: '姓名', value: d.empName },
+      { label: '手机号', value: d.phone },
+      { label: '雇佣关系', value: d.hireRelation },
+      { label: '部门', value: d.deptName },
+      { label: '职位', value: d.positionName },
+      { label: '职级', value: d.jobLevel },
+      { label: '职级差异', value: d.levelDiffFlag ? '存在' : '无' },
+      { label: '计划入职', value: d.planDate },
+      { label: '实际入职', value: d.actualDate },
+      { label: '到岗结果', value: d.onboardResult, tag: true, tagType: 'primary' },
+      { label: '单据状态', value: d.docStatus, tag: true, tagType: 'success' }
+    ] },
+    { title: '采集与材料', fields: [
+      { label: '信息采集', value: d.collectStatus },
+      { label: '材料状态', value: d.materialStatus }
+    ] },
+    { title: '招聘快照', fields: [
+      { label: '招聘季度', value: d.recruitQuarter },
+      { label: '招聘HR', value: d.recruitHr },
+      { label: '招聘负责人', value: d.recruitOwner },
+      { label: 'Offer发送人', value: d.offerSender },
+      { label: '来源Offer', value: d.offerId }
+    ] },
+    { title: '备注', fields: [{ label: '备注', value: d.remark, full: true }] }
+  ]
+})
+
+function openDetail(row) {
+  detail.value = row
+  detailDrawer.value = true
+}
 const pageNum = ref(1)
 const pageSize = ref(10)
 const query = ref({ keyword: undefined, docStatus: undefined, planRange: null })

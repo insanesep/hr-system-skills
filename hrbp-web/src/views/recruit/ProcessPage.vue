@@ -67,6 +67,7 @@
               <template #default="{ row }">
                 <el-button v-if="!row.lockBy" link type="primary" @click="onLock(row, true)">锁定</el-button>
                 <el-button v-else link type="danger" @click="onLock(row, false)">释放</el-button>
+                <el-button link type="primary" @click="openCandDetail(row)">详情</el-button>
               </template>
             </el-table-column>
           </el-table>
@@ -99,6 +100,7 @@
                 <el-button v-if="['已筛选','初试','复试','终试'].includes(row.applyStatus)" link type="primary" @click="openInterview(row)">安排面试</el-button>
                 <el-button v-if="row.applyStatus === '终试' && row.finalResult === '通过'" link type="success" @click="openOffer(row)">发起Offer</el-button>
                 <el-button v-if="!['已淘汰','已放弃','已入职'].includes(row.applyStatus)" link type="danger" @click="onQuit(row)">放弃</el-button>
+                <el-button link type="primary" @click="openAppDetail(row)">详情</el-button>
               </template>
             </el-table-column>
           </el-table>          </ProTable>
@@ -129,6 +131,7 @@
             <el-table-column label="操作" width="110">
               <template #default="{ row }">
                 <el-button v-if="row.interviewStatus === '待面试'" link type="primary" @click="openConclusion(row)">评价</el-button>
+                <el-button link type="primary" @click="openIvDetail(row)">详情</el-button>
               </template>
             </el-table-column>
           </el-table>
@@ -158,12 +161,18 @@
                 <el-button v-if="row.offerStatus === '已发送'" link type="success" @click="onOffer(row, 'accept')">接受</el-button>
                 <el-button v-if="row.offerStatus === '已发送'" link type="danger" @click="onOffer(row, 'reject')">拒绝</el-button>
                 <el-button v-if="['待审批','待发送'].includes(row.offerStatus)" link type="info" @click="onOffer(row, 'close')">关闭</el-button>
+                <el-button link type="primary" @click="openOfferDetail(row)">详情</el-button>
               </template>
             </el-table-column>
           </el-table>          </ProTable>
         </el-tab-pane>
       </el-tabs>
     </el-card>
+
+    <DetailDrawer v-model="candDrawer" title="应聘者详情" :groups="candGroups" />
+    <DetailDrawer v-model="appDrawer" title="投递详情" :groups="appGroups" />
+    <DetailDrawer v-model="ivDrawer" title="面试详情" :groups="ivGroups" />
+    <DetailDrawer v-model="offerDrawer" title="Offer 详情" :groups="offerGroups" />
 
     <!-- 发布职位 -->
     <FormDrawer v-model="jobDialog" title="发布职位" :width="520" submit-text="发布" @submit="onCreateJob">
@@ -195,6 +204,12 @@
           <el-select v-model="candForm.education">
             <el-option v-for="e in ['大专','本科','硕士','博士']" :key="e" :label="e" :value="e" />
           </el-select>
+        </el-form-item>
+        <el-form-item label="当前年包">
+          <el-input-number v-model="candForm.currentPackage" :min="0" :step="10000" style="width:100%" />
+        </el-form-item>
+        <el-form-item label="期望年包">
+          <el-input-number v-model="candForm.expectPackage" :min="0" :step="10000" style="width:100%" />
         </el-form-item>
         <el-form-item label="来源渠道">
           <el-select v-model="candForm.sourceChannel">
@@ -278,8 +293,107 @@ import PageHead from '../../components/PageHead.vue'
 import QueryForm from '../../components/QueryForm.vue'
 import FormDrawer from '../../components/FormDrawer.vue'
 import ProTable from '../../components/ProTable.vue'
+import DetailDrawer from '../../components/DetailDrawer.vue'
 
 const tab = ref('job')
+const candDrawer = ref(false)
+const appDrawer = ref(false)
+const ivDrawer = ref(false)
+const offerDrawer = ref(false)
+const detailRow = ref(null)
+
+const candGroups = computed(() => {
+  const d = detailRow.value || {}
+  return [
+    { title: '基本信息', fields: [
+      { label: '姓名', value: d.name },
+      { label: '性别', value: d.gender },
+      { label: '手机号', value: d.phone },
+      { label: '邮箱', value: d.email },
+      { label: '学历', value: d.education },
+      { label: '工作年限', value: d.yearsExp },
+      { label: '期望城市', value: d.expectCity },
+      { label: '来源渠道', value: d.sourceChannel }
+    ] },
+    { title: '当前任职', fields: [
+      { label: '当前公司', value: d.currentCompany },
+      { label: '当前职位', value: d.currentPosition }
+    ] },
+    { title: '薪资（敏感）', fields: [
+      { label: '当前年包', value: d.currentPackage },
+      { label: '期望年包', value: d.expectPackage }
+    ] },
+    { title: '状态', fields: [
+      { label: '锁定人', value: d.lockBy },
+      { label: '锁定到期', value: d.lockExpire ? String(d.lockExpire).replace('T', ' ') : null },
+      { label: '人才库', value: d.talentPool ? '在库' : '不在库' },
+      { label: '关注', value: d.focusFlag ? '已关注' : '未关注' }
+    ] }
+  ]
+})
+const appGroups = computed(() => {
+  const d = detailRow.value || {}
+  return [{ title: '投递信息', fields: [
+    { label: '候选人', value: d.candidateName },
+    { label: '手机号', value: d.phone },
+    { label: '职位', value: d.positionName },
+    { label: '投递状态', value: d.applyStatus, tag: true, tagType: 'primary' },
+    { label: '录入来源', value: d.entrySource },
+    { label: '一面结果', value: d.firstResult },
+    { label: '二面结果', value: d.secondResult },
+    { label: '终面结果', value: d.finalResult },
+    { label: '待入职日期', value: d.onboardDate },
+    { label: '是否已入职', value: d.isHired ? '是' : '否' },
+    { label: '实际入职职级', value: d.actualLevel },
+    { label: '放弃原因', value: d.quitReason, full: true }
+  ] }]
+})
+const ivGroups = computed(() => {
+  const d = detailRow.value || {}
+  return [{ title: '面试场次', fields: [
+    { label: '候选人', value: appName(d.applicationId) },
+    { label: '轮次', value: d.round, tag: true, tagType: 'primary' },
+    { label: '时间', value: d.interviewTime },
+    { label: '地点', value: d.location },
+    { label: '面试官', value: d.interviewer },
+    { label: '邀约状态', value: d.inviteStatus },
+    { label: '场次状态', value: d.interviewStatus },
+    { label: '结论', value: d.conclusion, tag: true, tagType: 'success' },
+    { label: '评价', value: d.comment, full: true }
+  ] }]
+})
+const offerGroups = computed(() => {
+  const d = detailRow.value || {}
+  return [
+    { title: 'Offer 信息', fields: [
+      { label: 'Offer编号', value: d.offerNo },
+      { label: '候选人', value: d.candidateName },
+      { label: '职位', value: d.positionName },
+      { label: '职级', value: d.jobLevel },
+      { label: '状态', value: d.offerStatus, tag: true, tagType: 'primary' },
+      { label: '有效期至', value: d.validUntil },
+      { label: '拟入职日期', value: d.onboardDate }
+    ] },
+    { title: '薪资结构', fields: [
+      { label: '月度固定', value: d.monthlyBase },
+      { label: '月度绩效基数', value: d.monthlyPerf },
+      { label: '奖金月数', value: d.annualBonusMonths },
+      { label: '签字费', value: d.signBonus },
+      { label: '年度总包', value: d.annualPackage, full: true }
+    ] },
+    { title: '预警标记', fields: [
+      { label: '涨幅', value: d.riseRate },
+      { label: '薪标上限', value: d.salaryCap },
+      { label: '超薪标', value: d.overCapFlag ? '是（仅提示不阻断）' : '否' },
+      { label: '超涨幅', value: d.overRiseFlag ? '是（仅提示不阻断）' : '否' }
+    ] }
+  ]
+})
+
+function openCandDetail(row) { detailRow.value = row; candDrawer.value = true }
+function openAppDetail(row) { detailRow.value = row; appDrawer.value = true }
+function openIvDetail(row) { detailRow.value = row; ivDrawer.value = true }
+function openOfferDetail(row) { detailRow.value = row; offerDrawer.value = true }
 const pageSize10 = ref(10)
 const stats = ref({})
 const statCards = computed(() => [

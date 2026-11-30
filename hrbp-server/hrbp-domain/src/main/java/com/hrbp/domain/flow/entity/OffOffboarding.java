@@ -19,4 +19,7 @@ public class OffOffboarding extends BaseEntity {
     private LocalDate lastWorkDate;
     private String handoverStatus;
     private String docStatus;
+    private String interviewNote;
+    private String perfStatus;
+    private String contractStatus;
 }

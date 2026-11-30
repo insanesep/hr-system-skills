@@ -24,4 +24,6 @@ public class ReviewDetail extends BaseEntity {
     private Integer isKeyPosition;
     private String keyDevelop;
     private String managerAction;
+    private String valuesMatch;
+    private String dutyText;
 }

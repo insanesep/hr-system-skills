@@ -13,6 +13,7 @@ public class ObOnboarding extends BaseEntity {
     private Long offerId;
     private String empName;
     private String phone;
+    private String hireRelation;
     private Long deptId;
     private String deptName;
     private String positionName;
@@ -23,6 +24,11 @@ public class ObOnboarding extends BaseEntity {
     private String docStatus;
     private String collectStatus;
     private String materialStatus;
+    private Integer levelDiffFlag;
+    private String recruitQuarter;
+    private String recruitHr;
+    private String recruitOwner;
+    private String offerSender;
     private Long empId;
     private String remark;
 }

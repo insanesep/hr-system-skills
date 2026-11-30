@@ -24,4 +24,7 @@ public class RecruitCandidate extends BaseEntity {
     private String lockBy;
     private LocalDateTime lockExpire;
     private Integer talentPool;
+    private java.math.BigDecimal currentPackage;
+    private java.math.BigDecimal expectPackage;
+    private Integer focusFlag;
 }

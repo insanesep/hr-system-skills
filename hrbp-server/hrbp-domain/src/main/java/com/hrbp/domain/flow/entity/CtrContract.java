@@ -21,4 +21,6 @@ public class CtrContract extends BaseEntity {
     private String originNo;
     private LocalDate releaseDate;
     private String releaseReason;
+    private String owner;
+    private String esignNo;
 }

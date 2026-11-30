@@ -30,15 +30,18 @@
             <el-tag size="small" :type="{ 草稿: 'info', 待审批: 'warning', 待生效: 'primary', 已生效: 'success', 已驳回: 'danger' }[row.docStatus]">{{ row.docStatus }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="130" fixed="right">
+        <el-table-column label="操作" width="190" fixed="right">
           <template #default="{ row }">
             <el-button v-if="row.docStatus === '草稿'" link type="primary" @click="onSubmit(row)">提交</el-button>
             <el-button v-if="row.docStatus === '待审批'" link type="success" @click="onApprove(row, true)">通过</el-button>
             <el-button v-if="row.docStatus === '待审批'" link type="danger" @click="onApprove(row, false)">驳回</el-button>
+                      <el-button link type="primary" @click="openDetail(row)">详情</el-button>
           </template>
         </el-table-column>
         <template #empty><el-empty description="暂无异动单" /></template>
       </el-table>
+
+    <DetailDrawer v-model="detailDrawer" :title="detailTitle" :groups="detailGroups" />
     </ProTable>
 
     <FormDrawer v-model="dialog" title="发起异动（类型按职级自动判定）" :width="560" submit-text="创建（草稿）" @submit="onCreate">
@@ -67,12 +70,13 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import PageHead from '../../components/PageHead.vue'
 import QueryForm from '../../components/QueryForm.vue'
 import FormDrawer from '../../components/FormDrawer.vue'
 import ProTable from '../../components/ProTable.vue'
+import DetailDrawer from '../../components/DetailDrawer.vue'
 import { getMovementPage, createMovement, submitMovement, approveMovement } from '../../api/flow'
 import { getAllEmployees } from '../../api/employee'
 import { getDeptTree, getLevelMatrix } from '../../api/org'
@@ -80,6 +84,37 @@ import { getDeptTree, getLevelMatrix } from '../../api/org'
 const list = ref([])
 const total = ref(0)
 const loading = ref(false)
+const detailDrawer = ref(false)
+const detail = ref(null)
+const detailTitle = computed(() => (detail.value?.empName || '') + ' 异动详情')
+const detailGroups = computed(() => {
+  const d = detail.value || {}
+  return [
+    { title: '异动信息', fields: [
+      { label: '异动单号', value: d.mvNo },
+      { label: '姓名', value: d.empName },
+      { label: '异动类型', value: d.mvType, tag: true, tagType: 'primary' },
+      { label: '生效日期', value: d.effectiveDate },
+      { label: '单据状态', value: d.docStatus, tag: true, tagType: 'success' },
+      { label: '异动原因', value: d.reason, full: true }
+    ] },
+    { title: '原信息', fields: [
+      { label: '原部门', value: d.fromDept },
+      { label: '原职位', value: d.fromPosition },
+      { label: '原职级', value: d.fromLevel }
+    ] },
+    { title: '目标信息', fields: [
+      { label: '目标部门', value: d.toDept },
+      { label: '目标职位', value: d.toPosition },
+      { label: '目标职级', value: d.toLevel }
+    ] }
+  ]
+})
+
+function openDetail(row) {
+  detail.value = row
+  detailDrawer.value = true
+}
 const pageNum = ref(1)
 const pageSize = ref(10)
 const query = ref({ docStatus: undefined, keyword: undefined })

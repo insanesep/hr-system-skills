@@ -25,17 +25,20 @@
             <el-tag size="small" :type="{ 草稿: 'info', 待审批: 'warning', 待离职: 'primary', 待确认: 'primary', 已离职: 'success', 已撤销: 'info' }[row.docStatus]">{{ row.docStatus }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="220" fixed="right">
+        <el-table-column label="操作" width="270" fixed="right">
           <template #default="{ row }">
             <el-button v-if="row.docStatus === '草稿'" link type="primary" @click="onSubmit(row)">提交</el-button>
             <el-button v-if="row.docStatus === '待审批'" link type="success" @click="onApprove(row, true)">通过</el-button>
             <el-button v-if="row.docStatus === '待审批'" link type="danger" @click="onApprove(row, false)">撤销</el-button>
             <el-button v-if="['待离职','待确认'].includes(row.docStatus) && row.handoverStatus !== '已完成'" link type="primary" @click="onHandover(row)">交接完成</el-button>
             <el-button v-if="['待离职','待确认'].includes(row.docStatus)" link type="success" @click="onConfirm(row)">确认离职</el-button>
+                      <el-button link type="primary" @click="openDetail(row)">详情</el-button>
           </template>
         </el-table-column>
         <template #empty><el-empty description="暂无离职单" /></template>
       </el-table>
+
+    <DetailDrawer v-model="detailDrawer" :title="detailTitle" :groups="detailGroups" />
     </ProTable>
 
     <FormDrawer v-model="dialog" title="发起离职" :width="520" submit-text="创建（草稿）" @submit="onCreate">
@@ -60,18 +63,48 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import PageHead from '../../components/PageHead.vue'
 import QueryForm from '../../components/QueryForm.vue'
 import FormDrawer from '../../components/FormDrawer.vue'
 import ProTable from '../../components/ProTable.vue'
+import DetailDrawer from '../../components/DetailDrawer.vue'
 import { getOffboardingPage, createOffboarding, submitOffboarding, approveOffboarding, updateHandover, confirmOffboarding } from '../../api/flow'
 import { getAllEmployees } from '../../api/employee'
 
 const list = ref([])
 const total = ref(0)
 const loading = ref(false)
+const detailDrawer = ref(false)
+const detail = ref(null)
+const detailTitle = computed(() => (detail.value?.empName || '') + ' 离职详情')
+const detailGroups = computed(() => {
+  const d = detail.value || {}
+  return [
+    { title: '离职信息', fields: [
+      { label: '离职单号', value: d.offNo },
+      { label: '姓名', value: d.empName },
+      { label: '部门', value: d.deptName },
+      { label: '职位', value: d.positionName },
+      { label: '离职类型', value: d.offType, tag: true, tagType: 'warning' },
+      { label: '最后工作日', value: d.lastWorkDate },
+      { label: '交接状态', value: d.handoverStatus },
+      { label: '单据状态', value: d.docStatus, tag: true, tagType: 'success' },
+      { label: '离职原因', value: d.offReason, full: true }
+    ] },
+    { title: '联动处理', fields: [
+      { label: '离职面谈', value: d.interviewNote, full: true },
+      { label: '绩效处理', value: d.perfStatus },
+      { label: '合同解除', value: d.contractStatus }
+    ] }
+  ]
+})
+
+function openDetail(row) {
+  detail.value = row
+  detailDrawer.value = true
+}
 const pageNum = ref(1)
 const pageSize = ref(10)
 const query = ref({ keyword: undefined, docStatus: undefined })

@@ -25,4 +25,8 @@ public class RecruitOffer extends BaseEntity {
     private String offerStatus;
     private LocalDate validUntil;
     private LocalDate onboardDate;
+    private java.math.BigDecimal riseRate;
+    private java.math.BigDecimal salaryCap;
+    private Integer overCapFlag;
+    private Integer overRiseFlag;
 }

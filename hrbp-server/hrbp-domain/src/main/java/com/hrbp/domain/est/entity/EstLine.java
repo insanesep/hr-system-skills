@@ -34,5 +34,6 @@ public class EstLine extends BaseEntity {
     private Integer recruitHold;
     private String estStatus;
     private String source;
+    private String transferBatch;
     private String remark;
 }

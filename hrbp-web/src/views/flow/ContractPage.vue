@@ -26,16 +26,20 @@
             <el-tag size="small" :type="{ 待签订: 'warning', 待生效: 'primary', 生效中: 'success', 已续签: 'primary', 已到期: 'info', 已解除: 'danger' }[row.status]">{{ row.status }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="160" fixed="right">
+        <el-table-column label="操作" width="200" fixed="right">
           <template #default="{ row }">
             <el-button v-if="row.status === '待签订'" link type="primary" @click="onSign(row)">签订</el-button>
             <el-button v-if="row.status === '生效中'" link type="success" @click="openRenew(row)">续签</el-button>
             <el-button v-if="row.status === '生效中'" link type="danger" @click="onRelease(row)">解除</el-button>
+            <el-button link type="primary" @click="openDetail(row)">详情</el-button>
           </template>
         </el-table-column>
         <template #empty><el-empty description="暂无合同数据" /></template>
       </el-table>
     </ProTable>
+
+    <DetailDrawer v-model="detailDrawer" :title="detail?.contractNo + ' 合同详情'" :groups="detailGroups" />
+
 
     <el-dialog v-model="dialog" title="合同续签" width="400px">
       <p style="margin-bottom:12px">{{ current?.contractNo }}</p>
@@ -49,11 +53,12 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import PageHead from '../../components/PageHead.vue'
 import QueryForm from '../../components/QueryForm.vue'
 import ProTable from '../../components/ProTable.vue'
+import DetailDrawer from '../../components/DetailDrawer.vue'
 import { getContractPage, signContract, renewContract, releaseContract } from '../../api/flow'
 
 const list = ref([])
@@ -69,6 +74,34 @@ const fields = [
 const dialog = ref(false)
 const current = ref(null)
 const newEndDate = ref('')
+const detailDrawer = ref(false)
+const detail = ref(null)
+const detailGroups = computed(() => {
+  const d = detail.value || {}
+  return [{
+    title: '合同信息',
+    fields: [
+      { label: '合同编号', value: d.contractNo },
+      { label: '姓名', value: d.empName },
+      { label: '合同类型', value: d.contractType },
+      { label: '状态', value: d.status, tag: true, tagType: 'success' },
+      { label: '签订日期', value: d.signDate },
+      { label: '生效日期', value: d.startDate },
+      { label: '到期日期', value: d.endDate || '无固定' },
+      { label: '来源类型', value: d.sourceType },
+      { label: '合同负责人', value: d.owner },
+      { label: '电子签编号', value: d.esignNo },
+      { label: '原合同编号', value: d.originNo },
+      { label: '解除日期', value: d.releaseDate },
+      { label: '解除原因', value: d.releaseReason, full: true }
+    ]
+  }]
+})
+
+function openDetail(row) {
+  detail.value = row
+  detailDrawer.value = true
+}
 
 function daysLeft(row) {
   if (!row.endDate) return 9999
