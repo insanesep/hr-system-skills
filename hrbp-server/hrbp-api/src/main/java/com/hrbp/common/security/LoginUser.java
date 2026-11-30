@@ -10,5 +10,6 @@ public class LoginUser {
     private String username;
     private String realName;
     private Set<String> permissions;
+    private Set<String> roleCodes;
     private boolean admin;
 }

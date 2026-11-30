@@ -7,7 +7,11 @@
         <p>今天是 {{ todayText }} · 待办 {{ todoTotal }} 项 · 预警 {{ data.alerts?.length || 0 }} 条</p>
       </div>
       <div class="hero-actions">
+        <el-select v-model="centerId" placeholder="组织范围（全部）" clearable style="width:180px" @change="load">
+          <el-option v-for="c in centers" :key="c.id" :label="c.deptName" :value="Number(c.id)" />
+        </el-select>
         <el-button @click="load">刷新</el-button>
+        <el-button @click="onExport">导出</el-button>
       </div>
     </section>
 
@@ -93,10 +97,18 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import request from '../../api/request'
+import { getDeptTree } from '../../api/org'
 import { useAuthStore } from '../../store/auth'
 
 const auth = useAuthStore()
 const loading = ref(true)
+const centerId = ref(null)
+const centers = ref([])
+
+function onExport() {
+  const q = centerId.value ? '?centerId=' + centerId.value : ''
+  window.open('/api/workbench/export' + q, '_blank')
+}
 const data = ref({ todos: [], alerts: [], overview: {}, schedule: [] })
 const ov = computed(() => data.value.overview || {})
 const todoTotal = computed(() => (data.value.todos || []).reduce((s, t) => s + (t.count || 0), 0))
@@ -139,13 +151,18 @@ function schedTag(type) {
 async function load() {
   loading.value = true
   try {
-    data.value = await request.get('/workbench')
+    const q = centerId.value ? '?centerId=' + centerId.value : ''
+    data.value = await request.get('/workbench' + q)
   } finally {
     loading.value = false
   }
 }
 
-onMounted(load)
+onMounted(async () => {
+  load()
+  const tree = await getDeptTree()
+  centers.value = tree.length ? (tree[0].children || []) : []
+})
 </script>
 
 <style scoped>

@@ -29,8 +29,11 @@
       <div v-for="(t, i) in editList" :key="i" class="target-row">
         <el-input v-model="t.title" placeholder="目标标题" style="width:180px" />
         <el-input v-model="t.metricDesc" placeholder="指标描述" style="width:200px" />
-        <el-input v-model="t.standard" placeholder="衡量标准" style="width:160px" />
-        <el-input-number v-model="t.weight" :min="0" :max="100" placeholder="权重" style="width:100px" />
+        <el-input v-model="t.standard" placeholder="衡量标准" style="width:140px" />
+        <el-input-number v-model="t.weight" :min="0" :max="100" placeholder="权重" style="width:90px" />
+        <el-select v-model="t.alignedTo" placeholder="对齐" clearable style="width:100px">
+          <el-option v-for="a in alignOptions" :key="a.id" :label="a.title" :value="Number(a.id)" />
+        </el-select>
         <el-button link type="danger" @click="editList.splice(i, 1)">删除</el-button>
       </div>
       <el-button size="small" @click="editList.push({ title: '', metricDesc: '', standard: '', weight: 0 })">+ 添加目标</el-button>
@@ -67,11 +70,14 @@ const editList = ref([])
 const weightTotal = computed(() => targets.value.reduce((s, t) => s + (t.weight || 0), 0))
 const editWeightTotal = computed(() => editList.value.reduce((s, t) => s + (t.weight || 0), 0))
 
+const alignOptions = ref([])
+
 async function load() {
   if (!periodId.value) return
   loading.value = true
   try {
     targets.value = await getTargets({ periodId: periodId.value, empId: empId.value || undefined })
+    alignOptions.value = await getTargets({ periodId: periodId.value })
   } finally { loading.value = false }
 }
 

@@ -14,6 +14,7 @@ import com.hrbp.domain.est.mapper.EstIncumbentMapper;
 import com.hrbp.domain.est.mapper.EstLineMapper;
 import com.hrbp.domain.est.mapper.EstPlanMapper;
 import com.hrbp.service.sys.SystemService;
+import com.hrbp.service.sys.DataScopeService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +32,7 @@ public class EstablishmentService {
     private final EstChangeLogMapper changeLogMapper;
     private final EstPlanMapper planMapper;
     private final SystemService systemService;
+    private final DataScopeService dataScopeService;
 
     /** 可用缺额 = 编制数量 − 在编人数 − 招聘占用（可为负=超编） */
     public int vacancy(EstLine line) {
@@ -64,6 +66,10 @@ public class EstablishmentService {
         if (empType != null && !empType.isBlank()) qw.eq(EstLine::getEmpType, empType);
         if (estPlanType != null && !estPlanType.isBlank()) qw.eq(EstLine::getEstPlanType, estPlanType);
         if (deptId != null) qw.eq(EstLine::getDeptId, deptId);
+        var scope = dataScopeService.currentScope();
+        if (!scope.all() && scope.deptIds() != null) {
+            qw.in(EstLine::getDeptId, scope.deptIds());
+        }
         return qw;
     }
 

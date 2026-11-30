@@ -31,6 +31,7 @@ public class PerformanceService {
     private final EmpPerfRecordMapper empPerfRecordMapper;
     private final EmpEmployeeMapper employeeMapper;
     private final GrowthEventService growthService;
+    private final PerfRosterMapper rosterMapper;
 
     // ========== 周期 ==========
     public List<PerfPeriod> listPeriods() {
@@ -189,12 +190,12 @@ public class PerformanceService {
     }
 
     // ========== 通晒 ==========
-    /** 通晒确认：定最终等级并锁定生效 → 写员工绩效记录 + 成长事件 */
+    /** 团队通晒确认（四级组织 TL 主持）：定最终等级 → 已校准，待中心确认 */
     @Transactional
     public void calibrate(Long reviewId, String finalGrade, String followPlan, String nonBReason) {
         PerfReview r = mustGetReview(reviewId);
-        if (!"待通晒".equals(r.getStatus()) && !"已校准".equals(r.getStatus())) {
-            throw new BizException("当前状态不可通晒");
+        if (!"待通晒".equals(r.getStatus())) {
+            throw new BizException("当前状态不可团队通晒");
         }
         if (!"B".equals(finalGrade) && (nonBReason == null || nonBReason.isBlank())) {
             throw new BizException("非 B 等级必须填写原因");
@@ -202,6 +203,17 @@ public class PerformanceService {
         r.setFinalGrade(finalGrade);
         r.setFollowPlan(followPlan);
         r.setNonBReason(nonBReason);
+        r.setStatus("已校准");
+        reviewMapper.updateById(r);
+    }
+
+    /** 中心通晒确认（二级组织中心负责人主持）：全部锁定生效 → 写员工绩效记录 + 成长事件 */
+    @Transactional
+    public void centerConfirm(Long reviewId) {
+        PerfReview r = mustGetReview(reviewId);
+        if (!"已校准".equals(r.getStatus())) {
+            throw new BizException("须先完成团队通晒确认");
+        }
         r.setStatus("已生效");
         reviewMapper.updateById(r);
         // 写员工档案绩效记录
@@ -209,16 +221,52 @@ public class PerformanceService {
         EmpPerfRecord rec = new EmpPerfRecord();
         rec.setEmpId(r.getEmpId());
         rec.setPeriodName(p.getPeriodName());
-        rec.setGrade(finalGrade);
+        rec.setGrade(r.getFinalGrade());
         rec.setScore(r.getManagerScore());
         rec.setEvaluator("绩效通晒");
         rec.setEvalDate(LocalDate.now());
         empPerfRecordMapper.insert(rec);
         EmpEmployee emp = employeeMapper.selectById(r.getEmpId());
         growthService.emit(r.getEmpId(), emp == null ? null : emp.getEmpNo(), r.getEmpName(), "绩效", LocalDate.now(),
-                r.getEmpName() + " " + p.getPeriodName() + " 绩效 " + finalGrade,
-                "上级评分 " + r.getManagerScore() + "，最终等级 " + finalGrade,
+                r.getEmpName() + " " + p.getPeriodName() + " 绩效 " + r.getFinalGrade(),
+                "上级评分 " + r.getManagerScore() + "，最终等级 " + r.getFinalGrade(),
                 "绩效管理", "PERF-" + reviewId, 1);
+    }
+
+    /** 生成考核名单：默认全部在职员工纳入 */
+    @Transactional
+    public int generateRoster(Long periodId) {
+        List<com.hrbp.domain.employee.entity.EmpEmployee> employees = employeeMapper.selectList(
+                new LambdaQueryWrapper<com.hrbp.domain.employee.entity.EmpEmployee>()
+                        .eq(com.hrbp.domain.employee.entity.EmpEmployee::getEmpStatus, "在职"));
+        int created = 0;
+        for (com.hrbp.domain.employee.entity.EmpEmployee e : employees) {
+            Long exist = rosterMapper.selectCount(new LambdaQueryWrapper<PerfRoster>()
+                    .eq(PerfRoster::getPeriodId, periodId).eq(PerfRoster::getEmpId, e.getId()));
+            if (exist > 0) continue;
+            PerfRoster r = new PerfRoster();
+            r.setPeriodId(periodId);
+            r.setEmpId(e.getId());
+            r.setEmpName(e.getEmpName());
+            r.setDeptName(e.getPositionName());
+            r.setIncluded(1);
+            rosterMapper.insert(r);
+            created++;
+        }
+        return created;
+    }
+
+    public List<PerfRoster> rosterList(Long periodId) {
+        return rosterMapper.selectList(new LambdaQueryWrapper<PerfRoster>()
+                .eq(PerfRoster::getPeriodId, periodId).orderByAsc(PerfRoster::getId));
+    }
+
+    @Transactional
+    public void toggleRoster(Long id, boolean included) {
+        PerfRoster r = rosterMapper.selectById(id);
+        if (r == null) throw new BizException("名单行不存在");
+        r.setIncluded(included ? 1 : 0);
+        rosterMapper.updateById(r);
     }
 
     public List<PerfGradeConfig> gradeConfigs() {

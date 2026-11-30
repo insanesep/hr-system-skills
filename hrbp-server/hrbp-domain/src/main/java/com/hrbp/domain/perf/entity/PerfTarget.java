@@ -21,4 +21,5 @@ public class PerfTarget extends BaseEntity {
     private Integer progress;
     private String status;
     private Integer version;
+    private Long alignedTo;
 }

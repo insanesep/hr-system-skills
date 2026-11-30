@@ -16,6 +16,7 @@ import com.hrbp.domain.flow.mapper.RegRegularizationMapper;
 import com.hrbp.domain.recruit.entity.RecruitDemand;
 import com.hrbp.domain.recruit.mapper.RecruitDemandMapper;
 import com.hrbp.domain.recruit.mapper.RecruitInterviewMapper;
+import com.hrbp.service.sys.DataScopeService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -40,6 +41,7 @@ public class WorkbenchService {
     private final EmpEmployeeMapper employeeMapper;
     private final AttLeaveMapper leaveMapper;
     private final RecruitInterviewMapper interviewMapper;
+    private final DataScopeService dataScopeService;
 
     /** 待办卡：各模块待处理计数 */
     public List<Map<String, Object>> todos() {
@@ -140,16 +142,41 @@ public class WorkbenchService {
 
     /** 数据卡：在编人数/可用缺额/在招需求/本月入离职 */
     public Map<String, Object> overview() {
+        return overview(null);
+    }
+
+    public Map<String, Object> overview(Long centerId) {
+        List<Long> deptFilter = resolveDeptFilter(centerId);
         Map<String, Object> m = new HashMap<>();
-        m.put("activeEmployees", employeeMapper.selectCount(new LambdaQueryWrapper<com.hrbp.domain.employee.entity.EmpEmployee>().eq(com.hrbp.domain.employee.entity.EmpEmployee::getEmpStatus, "在职")));
-        List<EstLine> lines = estLineMapper.selectList(new LambdaQueryWrapper<EstLine>().eq(EstLine::getEstStatus, "生效中"));
+        LambdaQueryWrapper<com.hrbp.domain.employee.entity.EmpEmployee> empQ = new LambdaQueryWrapper<com.hrbp.domain.employee.entity.EmpEmployee>()
+                .eq(com.hrbp.domain.employee.entity.EmpEmployee::getEmpStatus, "在职");
+        if (deptFilter != null && !deptFilter.isEmpty()) empQ.in(com.hrbp.domain.employee.entity.EmpEmployee::getDeptId, deptFilter);
+        m.put("activeEmployees", employeeMapper.selectCount(empQ));
+        LambdaQueryWrapper<EstLine> estQ = new LambdaQueryWrapper<EstLine>().eq(EstLine::getEstStatus, "生效中");
+        if (deptFilter != null && !deptFilter.isEmpty()) estQ.in(EstLine::getDeptId, deptFilter);
+        List<EstLine> lines = estLineMapper.selectList(estQ);
         int vacancy = lines.stream().mapToInt(l -> (l.getQuota() == null ? 0 : l.getQuota()) - (l.getIncumbent() == null ? 0 : l.getIncumbent()) - (l.getRecruitHold() == null ? 0 : l.getRecruitHold())).sum();
         m.put("vacancyTotal", vacancy);
-        m.put("recruitingDemands", demandMapper.selectCount(new LambdaQueryWrapper<RecruitDemand>().eq(RecruitDemand::getDemandStatus, "招聘中")));
+        LambdaQueryWrapper<RecruitDemand> demandQ = new LambdaQueryWrapper<RecruitDemand>().eq(RecruitDemand::getDemandStatus, "招聘中");
+        if (deptFilter != null && !deptFilter.isEmpty()) demandQ.in(RecruitDemand::getDeptId, deptFilter);
+        m.put("recruitingDemands", demandMapper.selectCount(demandQ));
         String monthStart = LocalDate.now().withDayOfMonth(1).toString();
-        m.put("monthHired", employeeMapper.selectCount(new LambdaQueryWrapper<com.hrbp.domain.employee.entity.EmpEmployee>().ge(com.hrbp.domain.employee.entity.EmpEmployee::getHireDate, monthStart)));
+        LambdaQueryWrapper<com.hrbp.domain.employee.entity.EmpEmployee> hiredQ = new LambdaQueryWrapper<com.hrbp.domain.employee.entity.EmpEmployee>()
+                .ge(com.hrbp.domain.employee.entity.EmpEmployee::getHireDate, monthStart);
+        if (deptFilter != null && !deptFilter.isEmpty()) hiredQ.in(com.hrbp.domain.employee.entity.EmpEmployee::getDeptId, deptFilter);
+        m.put("monthHired", employeeMapper.selectCount(hiredQ));
         m.put("monthOffboard", offboardingMapper.selectCount(new LambdaQueryWrapper<com.hrbp.domain.flow.entity.OffOffboarding>().eq(com.hrbp.domain.flow.entity.OffOffboarding::getDocStatus, "已离职").ge(com.hrbp.domain.flow.entity.OffOffboarding::getUpdateTime, monthStart)));
         return m;
+    }
+
+    /** 数据范围：centerId 指定则按该中心，否则按当前用户角色范围 */
+    private List<Long> resolveDeptFilter(Long centerId) {
+        if (centerId != null) {
+            return dataScopeService.descendantDeptIds(centerId);
+        }
+        var scope = dataScopeService.currentScope();
+        if (scope.all()) return null;
+        return scope.deptIds();
     }
 
     private Map<String, Object> card(String label, long count, String path) {

@@ -6,6 +6,7 @@
         <el-select v-model="periodId" style="width:170px" @change="load(1)">
           <el-option v-for="p in periods" :key="p.id" :label="`${p.periodName}（${p.stage}）`" :value="Number(p.id)" />
         </el-select>
+        <el-button @click="openRoster">名单管理</el-button>
       </template>
     </QueryForm>
     <el-table :data="list" border v-loading="loading">
@@ -34,6 +35,22 @@
         </template>
       </el-table-column>
     </el-table>
+
+    <el-drawer v-model="rosterDrawer" title="考核名单管理" size="520px">
+      <div style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center">
+        <span style="color:var(--p-muted);font-size:12px">不纳入人员不参与本周期考核</span>
+        <el-button size="small" type="primary" @click="onGenRoster">生成名单（全量在职）</el-button>
+      </div>
+      <el-table :data="roster" border size="small">
+        <el-table-column prop="empName" label="姓名" width="100" />
+        <el-table-column prop="deptName" label="部门" min-width="140" />
+        <el-table-column label="纳入考核" width="100">
+          <template #default="{ row }">
+            <el-switch v-model="row.includedBool" @change="onToggleRoster(row)" />
+          </template>
+        </el-table-column>
+      </el-table>
+    </el-drawer>
 
     <FormDrawer v-model="dialog" :title="mode === 'self' ? '员工自评' : '上级评价'" :width="720" :submit-text="mode === 'self' ? '提交自评' : '提交评价'" @submit="onSubmit">
       <div class="sum-bar">
@@ -84,6 +101,25 @@ const mode = ref('self')
 const current = ref(null)
 const items = ref([])
 const gradeConfigs = ref([])
+const rosterDrawer = ref(false)
+const roster = ref([])
+
+async function openRoster() {
+  const list = await request.get('/perf/roster', { params: { periodId: periodId.value } })
+  roster.value = list.map(r => ({ ...r, includedBool: r.included === 1 }))
+  rosterDrawer.value = true
+}
+
+async function onGenRoster() {
+  const n = await request.post(`/perf/roster/generate/${periodId.value}`)
+  ElMessage.success('已生成 ' + n + ' 人名单')
+  openRoster()
+}
+
+async function onToggleRoster(row) {
+  await request.post(`/perf/roster/${row.id}/toggle/${row.includedBool}`)
+  ElMessage.success(row.includedBool ? '已纳入' : '已排除')
+}
 
 const liveScore = computed(() => {
   const sum = items.value.reduce((s, it) => s + (it.score || 0) * (it.weight || 0), 0)

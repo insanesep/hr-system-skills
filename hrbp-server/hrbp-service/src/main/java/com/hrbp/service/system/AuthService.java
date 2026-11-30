@@ -55,7 +55,16 @@ public class AuthService {
         lu.setRealName(user.getRealName());
         lu.setAdmin("admin".equals(user.getUsername()));
         lu.setPermissions(loadPermissions(userId, lu.isAdmin()));
+        lu.setRoleCodes(loadRoleCodes(userId));
         return lu;
+    }
+
+    private Set<String> loadRoleCodes(Long userId) {
+        List<Long> roleIds = userRoleMapper.selectList(new LambdaQueryWrapper<SysUserRole>().eq(SysUserRole::getUserId, userId))
+                .stream().map(SysUserRole::getRoleId).toList();
+        if (roleIds.isEmpty()) return Set.of();
+        return roleMapper.selectList(new LambdaQueryWrapper<SysRole>().in(SysRole::getId, roleIds))
+                .stream().map(SysRole::getRoleCode).collect(java.util.stream.Collectors.toSet());
     }
 
     private Set<String> loadPermissions(Long userId, boolean admin) {

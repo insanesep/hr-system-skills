@@ -83,6 +83,29 @@ public class PerformanceController {
         return Result.ok();
     }
 
+    @PostMapping("/reviews/{id}/center-confirm")
+    public Result<Void> centerConfirm(@PathVariable Long id) {
+        perfService.centerConfirm(id);
+        return Result.ok();
+    }
+
+    // ===== 考核名单 =====
+    @PostMapping("/roster/generate/{periodId}")
+    public Result<Integer> rosterGenerate(@PathVariable Long periodId) {
+        return Result.ok(perfService.generateRoster(periodId));
+    }
+
+    @GetMapping("/roster")
+    public Result<List<PerfRoster>> rosterList(@RequestParam Long periodId) {
+        return Result.ok(perfService.rosterList(periodId));
+    }
+
+    @PostMapping("/roster/{id}/toggle/{included}")
+    public Result<Void> rosterToggle(@PathVariable Long id, @PathVariable boolean included) {
+        perfService.toggleRoster(id, included);
+        return Result.ok();
+    }
+
     @GetMapping("/grade-configs")
     public Result<List<PerfGradeConfig>> gradeConfigs() {
         return Result.ok(perfService.gradeConfigs());

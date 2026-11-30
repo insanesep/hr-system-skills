@@ -14,6 +14,7 @@ import com.hrbp.domain.recruit.mapper.RecruitDemandGrantMapper;
 import com.hrbp.domain.recruit.mapper.RecruitDemandMapper;
 import com.hrbp.domain.recruit.mapper.RecruitOpLogMapper;
 import com.hrbp.service.sys.SystemService;
+import com.hrbp.service.sys.DataScopeService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,6 +33,7 @@ public class RecruitDemandService {
     private final RecruitOpLogMapper opLogMapper;
     private final EstLineMapper estLineMapper;
     private final SystemService systemService;
+    private final DataScopeService dataScopeService;
 
     /** 招聘天数 = 创建至今 */
     public long recruitDays(RecruitDemand d) {
@@ -59,6 +61,10 @@ public class RecruitDemandService {
         if (jobCategory != null && !jobCategory.isBlank()) qw.eq(RecruitDemand::getJobCategory, jobCategory);
         if (quarter != null && !quarter.isBlank()) qw.eq(RecruitDemand::getRecruitQuarter, quarter);
         if (outsource != null) qw.eq(RecruitDemand::getOutsourceFlag, outsource ? 1 : 0);
+        var scope = dataScopeService.currentScope();
+        if (!scope.all() && scope.deptIds() != null) {
+            qw.in(RecruitDemand::getDeptId, scope.deptIds());
+        }
         qw.orderByDesc(RecruitDemand::getCreateTime);
         Page<RecruitDemand> page = demandMapper.selectPage(new Page<>(pageNum, pageSize), qw);
         PageResult<RecruitDemand> raw = PageResult.of(page);

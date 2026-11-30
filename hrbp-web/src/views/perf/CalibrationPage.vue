@@ -45,7 +45,8 @@
       </el-table-column>
       <el-table-column label="操作" width="120">
         <template #default="{ row }">
-          <el-button v-if="['待通晒','已校准'].includes(row.status)" link type="success" :disabled="!row._dirty || !row.finalGrade" @click="onCalibrate(row)">确认生效</el-button>
+          <el-button v-if="row.status === '待通晒'" link type="primary" :disabled="!row._dirty || !row.finalGrade" @click="onCalibrate(row)">团队确认</el-button>
+          <el-button v-if="row.status === '已校准'" link type="success" @click="onCenterConfirm(row)">中心确认生效</el-button>
         </template>
       </el-table-column>
     </el-table>    </ProTable>
@@ -57,6 +58,9 @@ import { ref, onMounted } from 'vue'
 import PageHead from '../../components/PageHead.vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getPeriods, getReviews, calibrate } from '../../api/perf'
+import request from '../../api/request'
+
+const centerConfirm = id => request.post(`/perf/reviews/${id}/center-confirm`)
 import ProTable from '../../components/ProTable.vue'
 
 const periods = ref([])
@@ -78,8 +82,15 @@ async function load(reset) {
 }
 
 async function onCalibrate(row) {
-  await ElMessageBox.confirm(`确认 ${row.empName} 最终等级 ${row.finalGrade}？确认后锁定生效`, '通晒确认', { type: 'warning' })
+  await ElMessageBox.confirm(`团队通晒确认 ${row.empName} 最终等级 ${row.finalGrade}？`, '团队通晒', { type: 'warning' })
   await calibrate(row.id, { finalGrade: row.finalGrade, followPlan: row.followPlan, nonBReason: row.nonBReason })
+  ElMessage.success('团队通晒完成，待中心确认')
+  load()
+}
+
+async function onCenterConfirm(row) {
+  await ElMessageBox.confirm(`中心通晒确认 ${row.empName} 最终等级 ${row.finalGrade}？确认后全部锁定生效`, '中心通晒', { type: 'warning' })
+  await centerConfirm(row.id)
   ElMessage.success('已生效，已同步员工档案与成长记录')
   load()
 }

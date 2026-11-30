@@ -18,6 +18,7 @@ import com.hrbp.domain.employee.mapper.EmpJobRecordMapper;
 import com.hrbp.domain.employee.mapper.EmpPerfRecordMapper;
 import com.hrbp.domain.org.entity.OrgDepartment;
 import com.hrbp.domain.org.mapper.OrgDepartmentMapper;
+import com.hrbp.service.sys.DataScopeService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -35,6 +36,7 @@ public class EmployeeService {
     private final CtrContractMapper contractMapper;
     private final EmpAttachmentMapper attachmentMapper;
     private final OrgDepartmentMapper departmentMapper;
+    private final DataScopeService dataScopeService;
 
     /** 员工列表：关键字 + 部门/在职状态/入职日期区间，入职日期倒序 + 工号升序 */
     public PageResult<EmpEmployee> page(String keyword, Long deptId, String empStatus,
@@ -50,6 +52,15 @@ public class EmployeeService {
         if (empStatus != null && !empStatus.isBlank()) qw.eq(EmpEmployee::getEmpStatus, empStatus);
         if (hireDateStart != null && !hireDateStart.isBlank()) qw.ge(EmpEmployee::getHireDate, hireDateStart);
         if (hireDateEnd != null && !hireDateEnd.isBlank()) qw.le(EmpEmployee::getHireDate, hireDateEnd);
+        // 数据范围过滤
+        var scope = dataScopeService.currentScope();
+        if (!scope.all()) {
+            if (scope.empIds() != null) {
+                qw.in(EmpEmployee::getId, scope.empIds().isEmpty() ? List.of(-1L) : scope.empIds());
+            } else if (scope.deptIds() != null) {
+                qw.in(EmpEmployee::getDeptId, scope.deptIds());
+            }
+        }
         qw.orderByDesc(EmpEmployee::getHireDate).orderByAsc(EmpEmployee::getEmpNo);
         Page<EmpEmployee> page = employeeMapper.selectPage(new Page<>(pageNum, pageSize), qw);
         page.getRecords().forEach(this::fillNames);

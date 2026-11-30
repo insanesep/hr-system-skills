@@ -1,6 +1,12 @@
 <template>
   <div v-loading="loading">
-    <PageHead icon="看" title="招聘数据看板" sub="招聘效能分析：漏斗转化、渠道效果、Offer 流失与时效预警" />
+    <PageHead icon="看" title="招聘数据看板" sub="招聘效能分析：漏斗转化、渠道效果、Offer 流失与时效预警">
+      <template #actions>
+        <el-button @click="openConfig('channel')">渠道配置</el-button>
+        <el-button @click="openConfig('band')">薪酬带宽</el-button>
+        <el-button @click="openConfig('eff')">人效配置</el-button>
+      </template>
+    </PageHead>
     <!-- KPI -->
     <div class="p-stats">
       <div class="p-stat" v-for="c in kpiCards" :key="c.label">
@@ -62,13 +68,117 @@
       </el-col>
     </el-row>
   </div>
+  <el-drawer v-model="configDrawer" :title="configTitle" size="640px">
+    <!-- 渠道配置 -->
+    <template v-if="configType === 'channel'">
+      <el-table :data="channels" border>
+        <el-table-column prop="channelName" label="渠道" min-width="140" />
+        <el-table-column label="单简历费用" width="140" align="right">
+          <template #default="{ row }"><el-input-number v-model="row.costPerCv" :min="0" size="small" @change="row._dirty = true" /></template>
+        </el-table-column>
+        <el-table-column label="操作" width="90">
+          <template #default="{ row }"><el-button link type="primary" :disabled="!row._dirty" @click="onSaveChannel(row)">保存</el-button></template>
+        </el-table-column>
+      </el-table>
+    </template>
+    <!-- 薪酬带宽 -->
+    <template v-if="configType === 'band'">
+      <el-table :data="bands" border>
+        <el-table-column prop="jobLevel" label="职级" width="80" />
+        <el-table-column label="带宽下限" width="120" align="right">
+          <template #default="{ row }"><el-input-number v-model="row.bandMin" :min="0" :step="10000" size="small" @change="row._dirty = true" /></template>
+        </el-table-column>
+        <el-table-column label="带宽上限" width="120" align="right">
+          <template #default="{ row }"><el-input-number v-model="row.bandMax" :min="0" :step="10000" size="small" @change="row._dirty = true" /></template>
+        </el-table-column>
+        <el-table-column label="涨幅预警%" width="110" align="right">
+          <template #default="{ row }"><el-input-number v-model="row.riseWarnPct" :min="0" :max="50" size="small" @change="row._dirty = true" /></template>
+        </el-table-column>
+        <el-table-column label="操作" width="90">
+          <template #default="{ row }"><el-button link type="primary" :disabled="!row._dirty" @click="onSaveBand(row)">保存</el-button></template>
+        </el-table-column>
+      </el-table>
+    </template>
+    <!-- 人效配置 -->
+    <template v-if="configType === 'eff'">
+      <el-table :data="effs" border>
+        <el-table-column prop="quarter" label="季度" width="100" />
+        <el-table-column prop="hrName" label="招聘HR" min-width="100" />
+        <el-table-column label="FTE" width="90" align="right">
+          <template #default="{ row }"><el-input-number v-model="row.fte" :min="0" :step="0.5" size="small" @change="row._dirty = true" /></template>
+        </el-table-column>
+        <el-table-column label="贡献权重" width="100" align="right">
+          <template #default="{ row }"><el-input-number v-model="row.funnelWeight" :min="0" :step="0.5" size="small" @change="row._dirty = true" /></template>
+        </el-table-column>
+        <el-table-column label="诊断阈值" width="100" align="right">
+          <template #default="{ row }"><el-input-number v-model="row.diagnosisLow" :min="0" :max="100" size="small" @change="row._dirty = true" /></template>
+        </el-table-column>
+        <el-table-column label="操作" width="90">
+          <template #default="{ row }"><el-button link type="primary" :disabled="!row._dirty" @click="onSaveEff(row)">保存</el-button></template>
+        </el-table-column>
+      </el-table>
+    </template>
+  </el-drawer>
+  <el-drawer v-model="configDrawer" :title="configTitle" size="640px">
+    <!-- 渠道配置 -->
+    <template v-if="configType === 'channel'">
+      <el-table :data="channels" border>
+        <el-table-column prop="channelName" label="渠道" min-width="140" />
+        <el-table-column label="单简历费用" width="140" align="right">
+          <template #default="{ row }"><el-input-number v-model="row.costPerCv" :min="0" size="small" @change="row._dirty = true" /></template>
+        </el-table-column>
+        <el-table-column label="操作" width="90">
+          <template #default="{ row }"><el-button link type="primary" :disabled="!row._dirty" @click="onSaveChannel(row)">保存</el-button></template>
+        </el-table-column>
+      </el-table>
+    </template>
+    <!-- 薪酬带宽 -->
+    <template v-if="configType === 'band'">
+      <el-table :data="bands" border>
+        <el-table-column prop="jobLevel" label="职级" width="80" />
+        <el-table-column label="带宽下限" width="120" align="right">
+          <template #default="{ row }"><el-input-number v-model="row.bandMin" :min="0" :step="10000" size="small" @change="row._dirty = true" /></template>
+        </el-table-column>
+        <el-table-column label="带宽上限" width="120" align="right">
+          <template #default="{ row }"><el-input-number v-model="row.bandMax" :min="0" :step="10000" size="small" @change="row._dirty = true" /></template>
+        </el-table-column>
+        <el-table-column label="涨幅预警%" width="110" align="right">
+          <template #default="{ row }"><el-input-number v-model="row.riseWarnPct" :min="0" :max="50" size="small" @change="row._dirty = true" /></template>
+        </el-table-column>
+        <el-table-column label="操作" width="90">
+          <template #default="{ row }"><el-button link type="primary" :disabled="!row._dirty" @click="onSaveBand(row)">保存</el-button></template>
+        </el-table-column>
+      </el-table>
+    </template>
+    <!-- 人效配置 -->
+    <template v-if="configType === 'eff'">
+      <el-table :data="effs" border>
+        <el-table-column prop="quarter" label="季度" width="100" />
+        <el-table-column prop="hrName" label="招聘HR" min-width="100" />
+        <el-table-column label="FTE" width="90" align="right">
+          <template #default="{ row }"><el-input-number v-model="row.fte" :min="0" :step="0.5" size="small" @change="row._dirty = true" /></template>
+        </el-table-column>
+        <el-table-column label="贡献权重" width="100" align="right">
+          <template #default="{ row }"><el-input-number v-model="row.funnelWeight" :min="0" :step="0.5" size="small" @change="row._dirty = true" /></template>
+        </el-table-column>
+        <el-table-column label="诊断阈值" width="100" align="right">
+          <template #default="{ row }"><el-input-number v-model="row.diagnosisLow" :min="0" :max="100" size="small" @change="row._dirty = true" /></template>
+        </el-table-column>
+        <el-table-column label="操作" width="90">
+          <template #default="{ row }"><el-button link type="primary" :disabled="!row._dirty" @click="onSaveEff(row)">保存</el-button></template>
+        </el-table-column>
+      </el-table>
+    </template>
+  </el-drawer>
 </template>
 
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ElMessage } from 'element-plus'
 import PageHead from '../../components/PageHead.vue'
 import * as echarts from 'echarts'
 import { getDashboard } from '../../api/recruit'
+import request from '../../api/request'
 
 const loading = ref(true)
 const data = ref({})
@@ -77,6 +187,35 @@ const progressRef = ref()
 const channelRef = ref()
 const offerRef = ref()
 let charts = []
+const configDrawer = ref(false)
+const configType = ref('channel')
+const channels = ref([])
+const bands = ref([])
+const effs = ref([])
+const configTitle = computed(() => ({ channel: '渠道配置', band: '薪酬带宽配置', eff: '人效配置' }[configType.value]))
+
+async function openConfig(type) {
+  configType.value = type
+  configDrawer.value = true
+  if (type === 'channel') channels.value = await request.get('/recruit/dashboard-config/channels')
+  if (type === 'band') bands.value = await request.get('/recruit/dashboard-config/salary-bands')
+  if (type === 'eff') effs.value = await request.get('/recruit/dashboard-config/eff-configs')
+}
+
+async function onSaveChannel(row) {
+  await request.post('/recruit/dashboard-config/channels', { id: Number(row.id), channelName: row.channelName, costPerCv: row.costPerCv })
+  ElMessage.success('已保存'); row._dirty = false
+}
+async function onSaveBand(row) {
+  await request.post('/recruit/dashboard-config/salary-bands', { id: Number(row.id), jobLevel: row.jobLevel, bandMin: row.bandMin, bandMax: row.bandMax, riseWarnPct: row.riseWarnPct })
+  ElMessage.success('已保存'); row._dirty = false
+}
+async function onSaveEff(row) {
+  await request.post('/recruit/dashboard-config/eff-configs', { id: Number(row.id), quarter: row.quarter, hrName: row.hrName, fte: row.fte, funnelWeight: row.funnelWeight, diagnosisLow: row.diagnosisLow })
+  ElMessage.success('已保存'); row._dirty = false
+}
+
+
 
 const kpiCards = computed(() => {
   const k = data.value.kpi || {}
