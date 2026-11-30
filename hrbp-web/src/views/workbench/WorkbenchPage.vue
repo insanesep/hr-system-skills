@@ -248,17 +248,16 @@ onMounted(async () => {
   position: relative; overflow: hidden;
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
   padding: 12px 20px; margin-bottom: 12px; flex: none;
-  border-radius: var(--p-radius);
-  background: linear-gradient(120deg, #0b1e52 0%, #12308a 55%, #2563eb 100%);
-  box-shadow: 0 8px 24px rgba(11, 30, 82, .28);
-  color: #fff;
+  border: 1px solid #e2ecff; border-radius: var(--p-radius);
+  background: linear-gradient(120deg, #f7faff 0%, #eef4ff 60%, #e8f0ff 100%);
+  box-shadow: var(--p-shadow);
 }
-.hero .aurora { position: absolute; border-radius: 50%; filter: blur(60px); opacity: .5; pointer-events: none; }
-.hero .a1 { width: 280px; height: 280px; background: #3b82f6; top: -140px; right: 12%; }
-.hero .a2 { width: 200px; height: 200px; background: #22d3ee; bottom: -140px; left: 32%; opacity: .3; }
+.hero .aurora { position: absolute; border-radius: 50%; filter: blur(70px); pointer-events: none; }
+.hero .a1 { width: 240px; height: 240px; background: rgba(37, 99, 235, .14); top: -140px; right: 12%; }
+.hero .a2 { width: 180px; height: 180px; background: rgba(34, 211, 238, .12); bottom: -120px; left: 32%; }
 .hero-left { display: flex; align-items: baseline; gap: 14px; position: relative; z-index: 1; }
-.hero h1 { margin: 0; font-size: 18px; text-shadow: 0 2px 12px rgba(4, 12, 44, .4); }
-.hero p { margin: 0; color: rgba(255, 255, 255, .75); font-size: 12px; }
+.hero h1 { margin: 0; font-size: 18px; color: #16295f; }
+.hero p { margin: 0; color: var(--p-muted); font-size: 12px; }
 .hero-actions { position: relative; z-index: 1; }
 .hero-actions { display: flex; gap: 8px; align-items: center; }
 
@@ -335,25 +334,25 @@ onMounted(async () => {
 .schedule-main .title { font-size: 13px; font-weight: 500; }
 .schedule-main .sub { font-size: 12px; color: var(--p-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* 洞察列 */
-.insight-card { background: linear-gradient(160deg, #101c3d 0%, #16295f 100%) !important; border: 1px solid rgba(96, 165, 250, .25) !important; color: #dbe7ff; }
-.insight-card .p-card-title { color: #fff; }
-.insight-body { display: flex; flex-direction: column; gap: 14px; }
-.insight-block { background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .08); border-radius: 10px; padding: 12px; }
-.insight-title { font-size: 12px; color: rgba(219, 231, 255, .75); margin-bottom: 8px; }
+/* 洞察列：浅色高级感 */
+.insight-card { background: linear-gradient(160deg, #f6f9ff 0%, #eef3fc 100%) !important; border: 1px solid #dfe8fb !important; }
+.insight-card .p-card-title { color: #16295f; }
+.insight-body { display: flex; flex-direction: column; gap: 12px; }
+.insight-block { background: #fff; border: 1px solid #e6ecf7; border-radius: 10px; padding: 12px; box-shadow: var(--p-shadow); }
+.insight-title { font-size: 12px; color: var(--p-muted); margin-bottom: 6px; }
 .donut { height: 130px; }
 .trend { height: 150px; }
-.insight-note { font-size: 12px; color: rgba(219, 231, 255, .8); text-align: center; margin-top: 2px; }
+.insight-note { font-size: 12px; color: var(--p-text); text-align: center; margin-top: 2px; }
 
-/* 洞察列 */
-.insight-card { background: linear-gradient(160deg, #101c3d 0%, #16295f 100%) !important; border: 1px solid rgba(96, 165, 250, .25) !important; color: #dbe7ff; }
-.insight-card .p-card-title { color: #fff; }
-.insight-body { display: flex; flex-direction: column; gap: 14px; }
-.insight-block { background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .08); border-radius: 10px; padding: 12px; }
-.insight-title { font-size: 12px; color: rgba(219, 231, 255, .75); margin-bottom: 8px; }
+/* 洞察列：浅色高级感 */
+.insight-card { background: linear-gradient(160deg, #f6f9ff 0%, #eef3fc 100%) !important; border: 1px solid #dfe8fb !important; }
+.insight-card .p-card-title { color: #16295f; }
+.insight-body { display: flex; flex-direction: column; gap: 12px; }
+.insight-block { background: #fff; border: 1px solid #e6ecf7; border-radius: 10px; padding: 12px; box-shadow: var(--p-shadow); }
+.insight-title { font-size: 12px; color: var(--p-muted); margin-bottom: 6px; }
 .donut { height: 130px; }
 .trend { height: 150px; }
-.insight-note { font-size: 12px; color: rgba(219, 231, 255, .8); text-align: center; margin-top: 2px; }
+.insight-note { font-size: 12px; color: var(--p-text); text-align: center; margin-top: 2px; }
 
 @media (max-width: 1200px) {
   .row-main { grid-template-columns: 1fr 1fr; }
