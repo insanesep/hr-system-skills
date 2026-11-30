@@ -77,7 +77,7 @@ const density = ref('default')
 .pro-tools { display: flex; align-items: center; gap: 12px; }
 .tool-icon { font-size: 16px; color: var(--p-muted); cursor: pointer; transition: color .15s; }
 .tool-icon:hover { color: var(--p-primary); }
-.pro-body { padding: 0 16px; }
+.pro-body { padding: 0 16px; overflow-x: auto; }
 .pro-body :deep(.el-table--border) { border: none !important; }
 .pro-pager {
   display: flex; justify-content: flex-end;

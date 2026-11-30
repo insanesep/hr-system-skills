@@ -11,7 +11,7 @@
         <el-table-column prop="empName" label="姓名" width="100" />
         <el-table-column prop="gender" label="性别" width="60" />
         <el-table-column prop="phone" label="手机号" width="130" />
-        <el-table-column prop="positionName" label="职位" width="170" />
+        <el-table-column prop="positionName" label="职位" min-width="170" />
         <el-table-column prop="jobLevel" label="职级" width="70" />
         <el-table-column prop="workLocation" label="工作地点" width="90" />
         <el-table-column prop="hireDate" label="入职日期" width="110" />

@@ -6,7 +6,7 @@
 
     <ProTable title="合同台账" :total="total" v-model:page-num="pageNum" v-model:page-size="pageSize" :loading="loading" @refresh="load()" @page-change="load()" @size-change="load(1)">
       <el-table :data="list" border v-loading="loading">
-        <el-table-column prop="contractNo" label="合同编号" width="170" />
+        <el-table-column prop="contractNo" label="合同编号" min-width="170" />
         <el-table-column prop="empName" label="姓名" width="90" />
         <el-table-column prop="contractType" label="类型" width="110" />
         <el-table-column prop="signDate" label="签订日期" width="100">

@@ -57,7 +57,7 @@
           </div>
           <el-table :data="positions" border>
             <el-table-column prop="positionCode" label="职位编码" width="110" />
-            <el-table-column prop="positionName" label="职位名称" width="180" />
+            <el-table-column prop="positionName" label="职位名称" min-width="180" />
             <el-table-column prop="positionType" label="类型" width="80" />
             <el-table-column label="适用职级" width="120">
               <template #default="{ row }">{{ row.levelMin }} ~ {{ row.levelMax }}</template>

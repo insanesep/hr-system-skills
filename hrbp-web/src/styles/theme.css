@@ -169,3 +169,27 @@ a { text-decoration: none; color: var(--p-primary); }
 /* 表格密度 */
 .pro-density-compact .el-table .el-table__cell { padding: 5px 0 !important; }
 .pro-density-comfort .el-table .el-table__cell { padding: 14px 0 !important; }
+
+/* ===== 表格自适应：容器内横向滚动 + 弹性布局 ===== */
+.pro-body { overflow-x: auto; }
+.pro-body .el-table { width: 100% !important; }
+/* 小屏下表格区域允许横滚，fixed 列保持悬浮 */
+@media (max-width: 1100px) {
+  .main { padding: 14px 12px 48px !important; }
+  .p-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .p-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ===== 表格自适应：容器内横向滚动 + 弹性布局 ===== */
+.pro-body { overflow-x: auto; }
+.pro-body .el-table { width: 100% !important; }
+/* 小屏下表格区域允许横滚，fixed 列保持悬浮 */
+@media (max-width: 1100px) {
+  .main { padding: 14px 12px 48px !important; }
+  .p-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .p-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
