@@ -128,7 +128,4 @@ function onCommand(cmd) {
 }
 .user .name { font-size: 13px; color: var(--p-text); }
 .main { background: var(--p-bg); padding: 20px 24px 60px; overflow-y: auto; }
-@media (min-width: 1440px) {
-  .main > * { max-width: 1440px; margin-left: auto; margin-right: auto; }
-}
 </style>
