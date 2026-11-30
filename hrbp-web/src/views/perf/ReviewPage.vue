@@ -35,7 +35,7 @@
       </el-table-column>
     </el-table>
 
-    <el-dialog v-model="dialog" :title="mode === 'self' ? '员工自评' : '上级评价'" width="720px">
+    <FormDrawer v-model="dialog" :title="mode === 'self' ? '员工自评' : '上级评价'" :width="720" :submit-text="mode === 'self' ? '提交自评' : '提交评价'" @submit="onSubmit">
       <div class="sum-bar">
         实时加权总分：<b :style="{ color: '#f56c6c' }">{{ liveScore }}</b>
         <span v-if="mode === 'manager'" style="margin-left:16px">建议等级：<el-tag size="small">{{ liveGrade }}</el-tag></span>
@@ -54,11 +54,7 @@
           </template>
         </el-table-column>
       </el-table>
-      <template #footer>
-        <el-button @click="dialog = false">取消</el-button>
-        <el-button type="primary" @click="onSubmit">提交{{ mode === 'self' ? '自评' : '评价' }}</el-button>
-      </template>
-    </el-dialog>
+    </FormDrawer>
   </ProTable>
 </template>
 
@@ -68,6 +64,7 @@ import { ElMessage } from 'element-plus'
 import { getPeriods, getReviews, getReviewItems, submitSelf, submitManager, getGradeConfigs } from '../../api/perf'
 import PageHead from '../../components/PageHead.vue'
 import QueryForm from '../../components/QueryForm.vue'
+import FormDrawer from '../../components/FormDrawer.vue'
 import ProTable from '../../components/ProTable.vue'
 
 const periods = ref([])

@@ -81,7 +81,7 @@
       </el-tabs>
     </el-card>
 
-    <el-dialog v-model="familyDialog" :title="familyForm.id ? '编辑序列' : '新增序列'" width="440px">
+    <FormDrawer v-model="familyDialog" :title="familyForm.id ? '编辑序列' : '新增序列'" :width="480" submit-text="保存" @submit="onSaveFamily">
       <el-form :model="familyForm" label-width="90px">
         <el-form-item label="序列编码"><el-input v-model="familyForm.familyCode" /></el-form-item>
         <el-form-item label="序列名称"><el-input v-model="familyForm.familyName" /></el-form-item>
@@ -93,13 +93,9 @@
         </el-form-item>
         <el-form-item label="备注"><el-input v-model="familyForm.remark" /></el-form-item>
       </el-form>
-      <template #footer>
-        <el-button @click="familyDialog = false">取消</el-button>
-        <el-button type="primary" @click="onSaveFamily">保存</el-button>
-      </template>
-    </el-dialog>
+    </FormDrawer>
 
-    <el-dialog v-model="posDialog" :title="posForm.id ? '编辑职位' : '新建职位'" width="520px">
+    <FormDrawer v-model="posDialog" :title="posForm.id ? '编辑职位' : '新建职位'" :width="560" submit-text="保存" @submit="onSavePosition">
       <el-form :model="posForm" label-width="100px">
         <el-form-item label="职位编码"><el-input v-model="posForm.positionCode" placeholder="序列编码-四位序号，如 BE-0003" :disabled="!!posForm.id" /></el-form-item>
         <el-form-item label="职位名称"><el-input v-model="posForm.positionName" /></el-form-item>
@@ -128,17 +124,14 @@
           </el-select>
         </el-form-item>
       </el-form>
-      <template #footer>
-        <el-button @click="posDialog = false">取消</el-button>
-        <el-button type="primary" @click="onSavePosition">保存</el-button>
-      </template>
-    </el-dialog>
+    </FormDrawer>
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import PageHead from '../../components/PageHead.vue'
+import FormDrawer from '../../components/FormDrawer.vue'
 import { ElMessage } from 'element-plus'
 import { getLevelMatrix, getFamilies, saveFamily, getPositions, createPosition, updatePosition, changePositionStatus } from '../../api/org'
 

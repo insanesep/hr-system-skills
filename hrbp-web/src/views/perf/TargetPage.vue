@@ -25,7 +25,7 @@
     </el-table>
     <el-empty v-if="!targets.length && !loading" description="暂无目标，点击「编辑目标」添加" />
 
-    <el-dialog v-model="dialog" title="编辑绩效目标（权重合计须 100%）" width="720px">
+    <FormDrawer v-model="dialog" title="编辑绩效目标（权重合计须 100%）" :width="720" submit-text="保存草稿" :disabled="editWeightTotal !== 100" @submit="onSave">
       <div v-for="(t, i) in editList" :key="i" class="target-row">
         <el-input v-model="t.title" placeholder="目标标题" style="width:180px" />
         <el-input v-model="t.metricDesc" placeholder="指标描述" style="width:200px" />
@@ -37,11 +37,7 @@
       <div style="margin-top:10px;font-weight:600" :style="{ color: editWeightTotal === 100 ? '#67c23a' : '#f56c6c' }">
         当前合计 {{ editWeightTotal }}%
       </div>
-      <template #footer>
-        <el-button @click="dialog = false">取消</el-button>
-        <el-button type="primary" :disabled="editWeightTotal !== 100" @click="onSave">保存草稿</el-button>
-      </template>
-    </el-dialog>
+    </FormDrawer>
   </el-card>
 </template>
 
@@ -52,6 +48,7 @@ import { getPeriods, getTargets, saveTargets, submitTargets, confirmTargets } fr
 import { getAllEmployees } from '../../api/employee'
 import PageHead from '../../components/PageHead.vue'
 import QueryForm from '../../components/QueryForm.vue'
+import FormDrawer from '../../components/FormDrawer.vue'
 
 const periods = ref([])
 const employees = ref([])

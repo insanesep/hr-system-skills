@@ -114,7 +114,7 @@
     </el-tabs>
 
     <!-- 新增编制 -->
-    <el-dialog v-model="createDialog" title="新增编制" width="560px">
+    <FormDrawer v-model="createDialog" title="新增编制" :width="600" submit-text="提交" @submit="onCreate">
       <el-form :model="createForm" label-width="100px">
         <el-form-item label="编制计划" required>
           <el-radio-group v-model="createForm.estPlanType">
@@ -141,14 +141,10 @@
           <el-date-picker v-model="createRange" type="daterange" value-format="YYYY-MM-DD" style="width:100%" />
         </el-form-item>
       </el-form>
-      <template #footer>
-        <el-button @click="createDialog = false">取消</el-button>
-        <el-button type="primary" @click="onCreate">提交</el-button>
-      </template>
-    </el-dialog>
+    </FormDrawer>
 
     <!-- 调整 -->
-    <el-dialog v-model="adjustDialog" title="调整编制" width="440px">
+    <FormDrawer v-model="adjustDialog" title="调整编制" :width="480" submit-text="提交" @submit="onAdjust">
       <el-alert :type="adjustForm.newQuota > current?.quota ? 'warning' : 'info'" :closable="false" style="margin-bottom:12px"
                 :title="adjustForm.newQuota > current?.quota ? '调增需一级中心负责人审批' : '调减直接生效'" />
       <el-form label-width="90px">
@@ -156,11 +152,7 @@
         <el-form-item label="新编制数"><el-input-number v-model="adjustForm.newQuota" :min="0" :max="9999" /></el-form-item>
         <el-form-item label="调整原因"><el-input v-model="adjustForm.reason" type="textarea" :rows="2" /></el-form-item>
       </el-form>
-      <template #footer>
-        <el-button @click="adjustDialog = false">取消</el-button>
-        <el-button type="primary" @click="onAdjust">提交</el-button>
-      </template>
-    </el-dialog>
+    </FormDrawer>
 
     <!-- 审批 -->
     <el-dialog v-model="approveDialog" title="编制审批" width="440px">
@@ -228,6 +220,7 @@ import { getEstPage, getEstStats, createEst, adjustEst, approveEst, toggleEst, g
 import { getDeptTree, getPositions } from '../../api/org'
 import PageHead from '../../components/PageHead.vue'
 import QueryForm from '../../components/QueryForm.vue'
+import FormDrawer from '../../components/FormDrawer.vue'
 import ProTable from '../../components/ProTable.vue'
 
 const fields = [

@@ -41,7 +41,7 @@
       </el-table>
     </ProTable>
 
-    <el-dialog v-model="dialog" title="发起异动（类型按职级自动判定）" width="520px">
+    <FormDrawer v-model="dialog" title="发起异动（类型按职级自动判定）" :width="560" submit-text="创建（草稿）" @submit="onCreate">
       <el-form :model="form" label-width="90px">
         <el-form-item label="员工" required>
           <el-select v-model="form.empId" filterable style="width:100%" @change="onEmpPick">
@@ -62,11 +62,7 @@
         </el-form-item>
         <el-form-item label="异动原因"><el-input v-model="form.reason" type="textarea" :rows="2" /></el-form-item>
       </el-form>
-      <template #footer>
-        <el-button @click="dialog = false">取消</el-button>
-        <el-button type="primary" @click="onCreate">创建（草稿）</el-button>
-      </template>
-    </el-dialog>
+    </FormDrawer>
   </div>
 </template>
 
@@ -75,6 +71,7 @@ import { ref, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import PageHead from '../../components/PageHead.vue'
 import QueryForm from '../../components/QueryForm.vue'
+import FormDrawer from '../../components/FormDrawer.vue'
 import ProTable from '../../components/ProTable.vue'
 import { getMovementPage, createMovement, submitMovement, approveMovement } from '../../api/flow'
 import { getAllEmployees } from '../../api/employee'

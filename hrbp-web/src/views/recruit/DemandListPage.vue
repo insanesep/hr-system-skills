@@ -62,7 +62,7 @@
     </ProTable>
 
     <!-- 新建需求 -->
-    <el-dialog v-model="createDialog" title="新建招聘需求" width="580px">
+    <FormDrawer v-model="createDialog" title="新建招聘需求" :width="620" submit-text="创建（草稿）" @submit="onCreate">
       <el-form :model="createForm" label-width="100px">
         <el-form-item label="关联编制行">
           <el-select v-model="createForm.estLineId" style="width:100%" placeholder="选择生效中的编制行（自动带出组织与职位）" @change="onEstChange">
@@ -93,11 +93,7 @@
         <el-form-item label="业务终面人"><el-input v-model="createForm.finalInterviewer" /></el-form-item>
         <el-form-item label="招聘负责人"><el-input v-model="createForm.recruitOwner" /></el-form-item>
       </el-form>
-      <template #footer>
-        <el-button @click="createDialog = false">取消</el-button>
-        <el-button type="primary" @click="onCreate">创建（草稿）</el-button>
-      </template>
-    </el-dialog>
+    </FormDrawer>
 
     <!-- 审批 -->
     <el-dialog v-model="approveDialog" title="需求审批" width="440px">
@@ -174,6 +170,7 @@ import { getDemandPage, getDemandStats, getDemandDetail, createDemand, submitDem
 import { getEstPage } from '../../api/est'
 import PageHead from '../../components/PageHead.vue'
 import QueryForm from '../../components/QueryForm.vue'
+import FormDrawer from '../../components/FormDrawer.vue'
 import ProTable from '../../components/ProTable.vue'
 
 const fields = [

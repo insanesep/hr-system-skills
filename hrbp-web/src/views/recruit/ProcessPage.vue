@@ -166,7 +166,7 @@
     </el-card>
 
     <!-- 发布职位 -->
-    <el-dialog v-model="jobDialog" title="发布职位" width="480px">
+    <FormDrawer v-model="jobDialog" title="发布职位" :width="520" submit-text="发布" @submit="onCreateJob">
       <el-form :model="jobForm" label-width="90px">
         <el-form-item label="所属需求" required>
           <el-select v-model="jobForm.demandId" style="width:100%" @change="onDemandPick">
@@ -177,14 +177,10 @@
         <el-form-item label="职级"><el-input v-model="jobForm.jobLevel" /></el-form-item>
         <el-form-item label="在招人数" required><el-input-number v-model="jobForm.headcount" :min="1" /></el-form-item>
       </el-form>
-      <template #footer>
-        <el-button @click="jobDialog = false">取消</el-button>
-        <el-button type="primary" @click="onCreateJob">发布</el-button>
-      </template>
-    </el-dialog>
+    </FormDrawer>
 
     <!-- 新增应聘者 -->
-    <el-dialog v-model="candDialog" title="新增应聘者" width="520px">
+    <FormDrawer v-model="candDialog" title="新增应聘者" :width="560" submit-text="保存" @submit="onSaveCandidate">
       <el-form :model="candForm" label-width="90px">
         <el-form-item label="姓名" required><el-input v-model="candForm.name" /></el-form-item>
         <el-form-item label="性别">
@@ -206,14 +202,10 @@
           </el-select>
         </el-form-item>
       </el-form>
-      <template #footer>
-        <el-button @click="candDialog = false">取消</el-button>
-        <el-button type="primary" @click="onSaveCandidate">保存</el-button>
-      </template>
-    </el-dialog>
+    </FormDrawer>
 
     <!-- 新建投递 -->
-    <el-dialog v-model="applyDialog" title="新建投递" width="440px">
+    <FormDrawer v-model="applyDialog" title="新建投递" :width="480" submit-text="投递" @submit="onCreateApply">
       <el-form label-width="90px">
         <el-form-item label="职位" required>
           <el-select v-model="applyForm.jobId" style="width:100%">
@@ -226,14 +218,10 @@
           </el-select>
         </el-form-item>
       </el-form>
-      <template #footer>
-        <el-button @click="applyDialog = false">取消</el-button>
-        <el-button type="primary" @click="onCreateApply">投递</el-button>
-      </template>
-    </el-dialog>
+    </FormDrawer>
 
     <!-- 安排面试 -->
-    <el-dialog v-model="interviewDialog" title="安排面试" width="440px">
+    <FormDrawer v-model="interviewDialog" title="安排面试" :width="480" submit-text="安排" @submit="onCreateInterview">
       <el-form :model="interviewForm" label-width="90px">
         <el-form-item label="轮次" required>
           <el-select v-model="interviewForm.round">
@@ -246,14 +234,10 @@
         <el-form-item label="地点"><el-input v-model="interviewForm.location" /></el-form-item>
         <el-form-item label="面试官" required><el-input v-model="interviewForm.interviewer" /></el-form-item>
       </el-form>
-      <template #footer>
-        <el-button @click="interviewDialog = false">取消</el-button>
-        <el-button type="primary" @click="onCreateInterview">安排</el-button>
-      </template>
-    </el-dialog>
+    </FormDrawer>
 
     <!-- 面试评价 -->
-    <el-dialog v-model="conclusionDialog" title="面试评价" width="440px">
+    <FormDrawer v-model="conclusionDialog" title="面试评价" :width="480" submit-text="提交" @submit="onConclusion">
       <el-form label-width="90px">
         <el-form-item label="结论" required>
           <el-radio-group v-model="conclusionForm.conclusion">
@@ -264,14 +248,10 @@
           <el-input v-model="conclusionForm.comment" type="textarea" :rows="3" />
         </el-form-item>
       </el-form>
-      <template #footer>
-        <el-button @click="conclusionDialog = false">取消</el-button>
-        <el-button type="primary" @click="onConclusion">提交</el-button>
-      </template>
-    </el-dialog>
+    </FormDrawer>
 
     <!-- 发起 Offer -->
-    <el-dialog v-model="offerDialog" title="发起 Offer" width="520px">
+    <FormDrawer v-model="offerDialog" title="发起 Offer" :width="560" submit-text="发起" @submit="onCreateOffer">
       <el-form :model="offerForm" label-width="110px">
         <el-form-item label="月度固定"><el-input-number v-model="offerForm.monthlyBase" :min="0" :step="1000" /></el-form-item>
         <el-form-item label="月度绩效基数"><el-input-number v-model="offerForm.monthlyPerf" :min="0" :step="500" /></el-form-item>
@@ -284,11 +264,7 @@
           <el-date-picker v-model="offerForm.onboardDate" value-format="YYYY-MM-DD" style="width:100%" />
         </el-form-item>
       </el-form>
-      <template #footer>
-        <el-button @click="offerDialog = false">取消</el-button>
-        <el-button type="primary" @click="onCreateOffer">发起</el-button>
-      </template>
-    </el-dialog>
+    </FormDrawer>
   </div>
 </template>
 
@@ -300,6 +276,7 @@ import { getProcessStats, getJobs, createJob, changeJobStatus, getCandidates, sa
          getOffers, createOffer, offerAction, getDemandPage } from '../../api/recruit'
 import PageHead from '../../components/PageHead.vue'
 import QueryForm from '../../components/QueryForm.vue'
+import FormDrawer from '../../components/FormDrawer.vue'
 import ProTable from '../../components/ProTable.vue'
 
 const tab = ref('job')

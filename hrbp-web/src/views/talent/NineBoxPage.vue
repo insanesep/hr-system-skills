@@ -64,7 +64,7 @@
       </el-table>
     </el-card>
 
-    <el-dialog v-model="dialog" title="编辑盘点评估" width="480px">
+    <FormDrawer v-model="dialog" title="编辑盘点评估" :width="520" submit-text="保存" @submit="onSave">
       <el-form label-width="100px">
         <el-form-item label="人岗匹配度">
           <el-radio-group v-model="form.matchLevel"><el-radio v-for="l in ['高','中','低']" :key="l" :value="l">{{ l }}</el-radio></el-radio-group>
@@ -82,11 +82,7 @@
         </el-form-item>
         <el-form-item label="后续动作"><el-input v-model="form.managerAction" /></el-form-item>
       </el-form>
-      <template #footer>
-        <el-button @click="dialog = false">取消</el-button>
-        <el-button type="primary" @click="onSave">保存</el-button>
-      </template>
-    </el-dialog>
+    </FormDrawer>
 
     <el-dialog v-model="cellDialog" :title="cellTitle" width="400px">
       <el-tag v-for="p in cellPeople" :key="p" style="margin:4px">{{ p }}</el-tag>
@@ -97,6 +93,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import PageHead from '../../components/PageHead.vue'
+import FormDrawer from '../../components/FormDrawer.vue'
 import { ElMessage } from 'element-plus'
 import request from '../../api/request'
 

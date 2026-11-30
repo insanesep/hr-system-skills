@@ -88,7 +88,7 @@
     </el-tabs>
 
     <!-- 补录打卡 -->
-    <el-dialog v-model="punchDialog" title="补录打卡" width="440px">
+    <FormDrawer v-model="punchDialog" title="补录打卡" :width="480" submit-text="保存" @submit="onPunch">
       <el-form label-width="90px">
         <el-form-item label="员工" required>
           <el-select v-model="punchForm.empId" filterable style="width:100%" @change="e => punchForm.empName = employees.find(x => Number(x.id) === e)?.empName">
@@ -101,14 +101,10 @@
         <el-form-item label="上班打卡"><el-time-picker v-model="punchForm.checkIn" value-format="HH:mm" style="width:100%" /></el-form-item>
         <el-form-item label="下班打卡"><el-time-picker v-model="punchForm.checkOut" value-format="HH:mm" style="width:100%" /></el-form-item>
       </el-form>
-      <template #footer>
-        <el-button @click="punchDialog = false">取消</el-button>
-        <el-button type="primary" @click="onPunch">保存</el-button>
-      </template>
-    </el-dialog>
+    </FormDrawer>
 
     <!-- 新建假勤 -->
-    <el-dialog v-model="leaveDialog" title="新建假勤申请" width="480px">
+    <FormDrawer v-model="leaveDialog" title="新建假勤申请" :width="520" submit-text="提交" @submit="onCreateLeave">
       <el-form :model="leaveForm" label-width="90px">
         <el-form-item label="员工" required>
           <el-select v-model="leaveForm.empId" filterable style="width:100%" @change="e => leaveForm.empName = employees.find(x => Number(x.id) === e)?.empName">
@@ -131,11 +127,7 @@
         <el-form-item label="时长(h)"><el-input-number v-model="leaveForm.hours" :min="0.5" :max="240" :step="0.5" /></el-form-item>
         <el-form-item label="事由"><el-input v-model="leaveForm.reason" type="textarea" :rows="2" /></el-form-item>
       </el-form>
-      <template #footer>
-        <el-button @click="leaveDialog = false">取消</el-button>
-        <el-button type="primary" @click="onCreateLeave">提交</el-button>
-      </template>
-    </el-dialog>
+    </FormDrawer>
   </el-card>
 </template>
 
@@ -146,6 +138,7 @@ import { getAttRecordPage, punch, getLeavePage, createLeave, approveLeave, getMo
 import { getAllEmployees } from '../../api/employee'
 import PageHead from '../../components/PageHead.vue'
 import QueryForm from '../../components/QueryForm.vue'
+import FormDrawer from '../../components/FormDrawer.vue'
 import ProTable from '../../components/ProTable.vue'
 
 const tab = ref('daily')

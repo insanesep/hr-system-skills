@@ -39,7 +39,7 @@
       </el-table>
     </ProTable>
 
-    <el-dialog v-model="dialog" title="转正评估" width="440px">
+    <FormDrawer v-model="dialog" title="转正评估" :width="480" submit-text="提交评估" @submit="onEval">
       <el-form label-width="90px">
         <el-form-item label="评估总分">
           <el-rate v-model="evalScore" :max="5" show-score />
@@ -50,11 +50,7 @@
           </el-radio-group>
         </el-form-item>
       </el-form>
-      <template #footer>
-        <el-button @click="dialog = false">取消</el-button>
-        <el-button type="primary" @click="onEval">提交评估</el-button>
-      </template>
-    </el-dialog>
+    </FormDrawer>
   </div>
 </template>
 
@@ -63,6 +59,7 @@ import { ref, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import PageHead from '../../components/PageHead.vue'
 import QueryForm from '../../components/QueryForm.vue'
+import FormDrawer from '../../components/FormDrawer.vue'
 import ProTable from '../../components/ProTable.vue'
 import { getRegPage, submitRegEval, approveReg } from '../../api/flow'
 
