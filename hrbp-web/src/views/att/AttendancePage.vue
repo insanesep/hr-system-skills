@@ -128,7 +128,7 @@
               <el-button type="primary" size="small" @click="openShift()">新增班次</el-button>
             </div>
             <el-table :data="shifts" border>
-              <el-table-column prop="shiftName" label="班次名称" width="140" />
+              <el-table-column prop="shiftName" label="班次名称" min-width="140" />
               <el-table-column prop="workStart" label="上班时间" width="110" />
               <el-table-column prop="workEnd" label="下班时间" width="110" />
               <el-table-column prop="checkTimes" label="打卡次数" width="90" align="right" />
