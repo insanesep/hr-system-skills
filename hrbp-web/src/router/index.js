@@ -29,6 +29,7 @@ const routes = [
       { path: 'hr/talent/list', component: () => import('../views/talent/TalentInfoPage.vue'), meta: { title: '人才信息' } },
       { path: 'hr/talent-review/list', component: () => import('../views/talent/NineBoxPage.vue'), meta: { title: '人才盘点九宫格' } },
       { path: 'hr/employee/list', component: () => import('../views/employee/EmployeeListPage.vue'), meta: { title: '员工资料' } },
+      { path: 'hr/employee/detail/:id', component: () => import('../views/employee/EmployeeDetailPage.vue'), meta: { title: '员工明细' } },
       // 后续业务模块页面按任务逐个挂载
       { path: ':pathMatch(.*)*', component: () => import('../layout/NotFound.vue') }
     ]

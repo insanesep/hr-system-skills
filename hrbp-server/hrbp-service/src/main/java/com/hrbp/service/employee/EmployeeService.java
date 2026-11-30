@@ -16,6 +16,8 @@ import com.hrbp.domain.flow.mapper.CtrContractMapper;
 import com.hrbp.domain.employee.mapper.EmpEmployeeMapper;
 import com.hrbp.domain.employee.mapper.EmpJobRecordMapper;
 import com.hrbp.domain.employee.mapper.EmpPerfRecordMapper;
+import com.hrbp.domain.org.entity.OrgDepartment;
+import com.hrbp.domain.org.mapper.OrgDepartmentMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -32,6 +34,7 @@ public class EmployeeService {
     private final EmpContractMapper empContractMapper;
     private final CtrContractMapper contractMapper;
     private final EmpAttachmentMapper attachmentMapper;
+    private final OrgDepartmentMapper departmentMapper;
 
     /** 员工列表：关键字 + 部门/在职状态/入职日期区间，入职日期倒序 + 工号升序 */
     public PageResult<EmpEmployee> page(String keyword, Long deptId, String empStatus,
@@ -49,6 +52,7 @@ public class EmployeeService {
         if (hireDateEnd != null && !hireDateEnd.isBlank()) qw.le(EmpEmployee::getHireDate, hireDateEnd);
         qw.orderByDesc(EmpEmployee::getHireDate).orderByAsc(EmpEmployee::getEmpNo);
         Page<EmpEmployee> page = employeeMapper.selectPage(new Page<>(pageNum, pageSize), qw);
+        page.getRecords().forEach(this::fillNames);
         return PageResult.of(page);
     }
 
@@ -57,6 +61,7 @@ public class EmployeeService {
         EmpEmployee emp = employeeMapper.selectById(id);
         if (emp == null) throw new BizException("员工不存在");
         Map<String, Object> result = new HashMap<>();
+        fillNames(emp);
         result.put("info", emp);
         result.put("jobRecords", jobRecordMapper.selectList(
                 new LambdaQueryWrapper<EmpJobRecord>().eq(EmpJobRecord::getEmpId, id).orderByDesc(EmpJobRecord::getStartDate)));
@@ -67,6 +72,17 @@ public class EmployeeService {
         result.put("attachments", attachmentMapper.selectList(
                 new LambdaQueryWrapper<EmpAttachment>().eq(EmpAttachment::getEmpId, id).orderByDesc(EmpAttachment::getUploadDate)));
         return result;
+    }
+
+    private void fillNames(EmpEmployee emp) {
+        if (emp.getDeptId() != null) {
+            OrgDepartment dept = departmentMapper.selectById(emp.getDeptId());
+            emp.setDeptName(dept == null ? null : dept.getDeptName());
+        }
+        if (emp.getDirectLeaderId() != null) {
+            EmpEmployee leader = employeeMapper.selectById(emp.getDirectLeaderId());
+            emp.setDirectLeaderName(leader == null ? null : leader.getEmpName());
+        }
     }
 
     public List<EmpEmployee> listAll() {

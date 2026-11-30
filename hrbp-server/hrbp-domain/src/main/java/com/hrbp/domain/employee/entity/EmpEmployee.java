@@ -27,4 +27,10 @@ public class EmpEmployee extends BaseEntity {
     private LocalDate hireDate;
     private LocalDate regularDate;
     private String empStatus;
+
+    @com.baomidou.mybatisplus.annotation.TableField(exist = false)
+    private String deptName;
+
+    @com.baomidou.mybatisplus.annotation.TableField(exist = false)
+    private String directLeaderName;
 }
