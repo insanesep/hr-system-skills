@@ -17,3 +17,7 @@ dist/
 # logs
 *.log
 nohup.out
+
+# 部署产物
+deploy/app/hrbp-server.jar
+deploy/web/

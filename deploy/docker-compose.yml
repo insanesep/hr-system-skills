@@ -1,0 +1,58 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: hrbp-mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: hrbp123
+      MYSQL_CHARACTER_SET_SERVER: utf8mb4
+      TZ: Asia/Shanghai
+    command: >
+      --default-authentication-plugin=mysql_native_password
+      --innodb_buffer_pool_size=768M
+      --max_allowed_packet=64M
+    volumes:
+      - mysql-data:/var/lib/mysql
+    ports:
+      - "127.0.0.1:3306:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-uroot", "-phrbp123"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  app:
+    build:
+      context: ./app
+    container_name: hrbp-app
+    restart: always
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/hrbp?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
+      HRBP_UPLOAD_DIR: /data/uploads
+      JAVA_OPTS: -Xmx1536m -Xms512m
+    volumes:
+      - uploads:/data/uploads
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8080/api/auth/login || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 24
+
+  web:
+    image: nginx:alpine
+    container_name: hrbp-web
+    restart: always
+    ports:
+      - "80:80"
+    volumes:
+      - ./web:/usr/share/nginx/html:ro
+      - ./nginx/hrbp.conf:/etc/nginx/conf.d/hrbp.conf:ro
+    depends_on:
+      - app
+
+volumes:
+  mysql-data:
+  uploads:
