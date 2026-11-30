@@ -6,21 +6,7 @@
         <span v-show="!collapsed" class="logo-text">HRBP 人资管理</span>
       </div>
       <el-menu :default-active="$route.path" :collapse="collapsed" router unique-opened class="side-menu">
-        <template v-for="menu in menuTree" :key="menu.id">
-          <el-sub-menu v-if="menu.children?.length" :index="menu.path || String(menu.id)">
-            <template #title>
-              <el-icon><component :is="menu.icon || 'Folder'" /></el-icon>
-              <span>{{ menu.menuName }}</span>
-            </template>
-            <el-menu-item v-for="child in menu.children" :key="child.id" :index="child.path">
-              <span class="dot" />{{ child.menuName }}
-            </el-menu-item>
-          </el-sub-menu>
-          <el-menu-item v-else :index="menu.path">
-            <el-icon><component :is="menu.icon || 'Document'" /></el-icon>
-            <span>{{ menu.menuName }}</span>
-          </el-menu-item>
-        </template>
+        <MenuItem v-for="menu in menuTree" :key="menu.id" :menu="menu" :depth="0" />
       </el-menu>
     </el-aside>
     <el-container>
@@ -53,6 +39,7 @@
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../store/auth'
+import MenuItem from './MenuItem.vue'
 
 const auth = useAuthStore()
 const router = useRouter()

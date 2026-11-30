@@ -12,6 +12,10 @@
                         :placeholder="f.placeholder || '选择日期'" :style="{ width: f.width || '150px' }" @change="onSearch" />
         <el-date-picker v-else-if="f.type === 'daterange'" v-model="model[f.key]" type="daterange" value-format="YYYY-MM-DD"
                         start-placeholder="开始日期" end-placeholder="结束日期" :style="{ width: f.width || '240px' }" @change="onSearch" />
+        <el-date-picker v-else-if="f.type === 'month'" v-model="model[f.key]" type="month" value-format="YYYY-MM"
+                        :placeholder="f.placeholder || '选择月份'" :style="{ width: f.width || '140px' }" @change="onSearch" />
+        <el-date-picker v-else-if="f.type === 'month'" v-model="model[f.key]" type="month" value-format="YYYY-MM"
+                        :placeholder="f.placeholder || '选择月份'" :style="{ width: f.width || '140px' }" @change="onSearch" />
         <el-cascader v-else-if="f.type === 'cascader'" v-model="model[f.key]" :options="f.options"
                      :props="f.props || { checkStrictly: true }" :placeholder="f.placeholder || '请选择'" clearable
                      :style="{ width: f.width || '200px' }" @change="onSearch" />

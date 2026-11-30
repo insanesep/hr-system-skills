@@ -162,7 +162,7 @@ const dailyFields = [
 const monthList = ref([]); const monthTotal = ref(0)
 const monthQuery = ref({ month: undefined, status: undefined, pageNum: 1 })
 const monthFields = [
-  { key: 'month', label: '月份', type: 'input', placeholder: 'YYYY-MM', width: '120px' },
+  { key: 'month', label: '月份', type: 'month' },
   { key: 'status', label: '状态', type: 'select', options: ['待确认','已确认','已锁定'], width: '120px' }
 ]
 const leaveList = ref([]); const leaveTotal = ref(0)
