@@ -9,8 +9,18 @@ import com.hrbp.domain.employee.entity.EmpEmployee;
 import com.hrbp.domain.employee.entity.EmpJobRecord;
 import com.hrbp.domain.employee.mapper.EmpEmployeeMapper;
 import com.hrbp.domain.employee.mapper.EmpJobRecordMapper;
+import com.hrbp.domain.est.entity.EstIncumbent;
 import com.hrbp.domain.est.entity.EstLine;
+import com.hrbp.domain.est.mapper.EstIncumbentMapper;
 import com.hrbp.domain.est.mapper.EstLineMapper;
+import com.hrbp.domain.recruit.entity.RecruitApplication;
+import com.hrbp.domain.recruit.entity.RecruitJob;
+import com.hrbp.domain.recruit.entity.RecruitOffer;
+import com.hrbp.domain.recruit.entity.RecruitDemand;
+import com.hrbp.domain.recruit.mapper.RecruitApplicationMapper;
+import com.hrbp.domain.recruit.mapper.RecruitDemandMapper;
+import com.hrbp.domain.recruit.mapper.RecruitJobMapper;
+import com.hrbp.domain.recruit.mapper.RecruitOfferMapper;
 import com.hrbp.domain.flow.entity.*;
 import com.hrbp.domain.flow.mapper.*;
 import com.hrbp.domain.org.entity.OrgDepartment;
@@ -42,6 +52,11 @@ public class TalentFlowService {
     private final EmpEmployeeMapper employeeMapper;
     private final EmpJobRecordMapper jobRecordMapper;
     private final EstLineMapper estLineMapper;
+    private final EstIncumbentMapper estIncumbentMapper;
+    private final RecruitOfferMapper offerMapper;
+    private final RecruitApplicationMapper applicationMapper;
+    private final RecruitJobMapper jobMapper;
+    private final RecruitDemandMapper demandMapper;
     private final OrgDepartmentMapper departmentMapper;
     private final GrowthEventService growthService;
     private final SystemService systemService;
@@ -186,6 +201,58 @@ public class TalentFlowService {
         ob.setActualDate(LocalDate.now());
         ob.setEmpId(emp.getId());
         onboardingMapper.updateById(ob);
+
+        // 到岗核销链路：Offer 接受 → 确认入职 → 需求已到岗+1、投递已入职、Offer已入职、职位在招-1、编制在编+1(待编制确认)
+        if (ob.getOfferId() != null) {
+            RecruitOffer offer = offerMapper.selectById(ob.getOfferId());
+            if (offer != null) {
+                offer.setOfferStatus("已入职");
+                offerMapper.updateById(offer);
+                RecruitApplication app = applicationMapper.selectById(offer.getApplicationId());
+                if (app != null) {
+                    app.setApplyStatus("已入职");
+                    app.setIsHired(1);
+                    app.setActualLevel(ob.getJobLevel());
+                    applicationMapper.updateById(app);
+                    // 需求已到岗 +1
+                    RecruitDemand demand = demandMapper.selectById(app.getDemandId());
+                    if (demand != null) {
+                        demand.setArrived((demand.getArrived() == null ? 0 : demand.getArrived()) + 1);
+                        // 到岗数到齐自动完成
+                        if (demand.getArrived() >= demand.getHeadcount()) {
+                            demand.setDemandStatus("已完成");
+                        }
+                        demandMapper.updateById(demand);
+                        // 职位在招 -1 / 已入职 +1
+                        RecruitJob job = jobMapper.selectById(app.getJobId());
+                        if (job != null) {
+                            job.setHired((job.getHired() == null ? 0 : job.getHired()) + 1);
+                            if (job.getHired() >= job.getHeadcount()) {
+                                job.setJobStatus("已关闭");
+                            }
+                            jobMapper.updateById(job);
+                        }
+                        // 编制在编 +1（待编制确认），占用 -1
+                        if (demand.getEstLineId() != null) {
+                            EstLine line = estLineMapper.selectById(demand.getEstLineId());
+                            if (line != null) {
+                                EstIncumbent inc = new EstIncumbent();
+                                inc.setEstLineId(line.getId());
+                                inc.setEmpId(emp.getId());
+                                inc.setEmpNo(emp.getEmpNo());
+                                inc.setEmpName(emp.getEmpName());
+                                inc.setSource("招聘入职");
+                                inc.setConfirmStatus("待编制确认");
+                                estIncumbentMapper.insert(inc);
+                                line.setIncumbent((line.getIncumbent() == null ? 0 : line.getIncumbent()) + 1);
+                                line.setRecruitHold(Math.max(0, (line.getRecruitHold() == null ? 0 : line.getRecruitHold()) - 1));
+                                estLineMapper.updateById(line);
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     @Transactional
