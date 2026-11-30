@@ -9,7 +9,6 @@ import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -56,15 +55,20 @@ public class TalentFlowController {
         return Result.ok(flowService.regPage(docStatus, keyword, pageNum, pageSize));
     }
 
+    @GetMapping("/regularization/{id}/eval-items")
+    public Result<List<RegEvalItem>> evalItems(@PathVariable Long id) {
+        return Result.ok(flowService.evalItems(id));
+    }
+
     @PostMapping("/regularization/{id}/eval")
     public Result<Void> regEval(@PathVariable Long id, @RequestBody EvalReq req) {
-        flowService.submitRegEval(id, req.getScore(), req.getConclusion());
+        flowService.submitRegEval(id, req.getItems(), req.getConclusion());
         return Result.ok();
     }
 
     @PostMapping("/regularization/{id}/approve")
-    public Result<Void> regApprove(@PathVariable Long id, @RequestBody Map<String, Boolean> body) {
-        flowService.approveReg(id, Boolean.TRUE.equals(body.get("pass")));
+    public Result<Void> regApprove(@PathVariable Long id, @RequestBody ApproveReq req) {
+        flowService.approveReg(id, req.isPass(), req.getOpinion());
         return Result.ok();
     }
 
@@ -88,14 +92,20 @@ public class TalentFlowController {
     }
 
     @PostMapping("/movement/{id}/approve")
-    public Result<Void> approveMovement(@PathVariable Long id, @RequestBody Map<String, Boolean> body) {
-        flowService.approveMovement(id, Boolean.TRUE.equals(body.get("pass")));
+    public Result<Void> approveMovement(@PathVariable Long id, @RequestBody ApproveReq req) {
+        flowService.approveMovement(id, req.isPass(), req.getOpinion());
         return Result.ok();
     }
 
     @PostMapping("/movement/apply-due")
     public Result<Integer> applyDueMovements() {
         return Result.ok(flowService.applyDueMovements());
+    }
+
+    @PostMapping("/movement/{id}/retry-apply")
+    public Result<Void> retryApply(@PathVariable Long id) {
+        flowService.retryApply(id);
+        return Result.ok();
     }
 
     // ===== 离职 =====
@@ -118,8 +128,19 @@ public class TalentFlowController {
     }
 
     @PostMapping("/offboarding/{id}/approve")
-    public Result<Void> approveOff(@PathVariable Long id, @RequestBody Map<String, Boolean> body) {
-        flowService.approveOffboarding(id, Boolean.TRUE.equals(body.get("pass")));
+    public Result<Void> approveOff(@PathVariable Long id, @RequestBody ApproveReq req) {
+        flowService.approveOffboarding(id, req.isPass(), req.getOpinion());
+        return Result.ok();
+    }
+
+    @GetMapping("/offboarding/{id}/handover-items")
+    public Result<List<OffHandoverItem>> handoverItems(@PathVariable Long id) {
+        return Result.ok(flowService.handoverItems(id));
+    }
+
+    @PostMapping("/offboarding/handover-items/{itemId}")
+    public Result<Void> updateHandoverItem(@PathVariable Long itemId, @RequestBody Map<String, String> body) {
+        flowService.updateHandoverItem(itemId, body.get("status"), body.get("naReason"));
         return Result.ok();
     }
 
@@ -133,6 +154,15 @@ public class TalentFlowController {
     public Result<Void> confirmOff(@PathVariable Long id) {
         flowService.confirmOffboarding(id);
         return Result.ok();
+    }
+
+    // ===== 审批链视图 =====
+    @GetMapping("/approval-steps")
+    public Result<List<Map<String, Object>>> approvalSteps(@RequestParam String bizType,
+                                                           @RequestParam Long bizId,
+                                                           @RequestParam(defaultValue = "0") int currentStep,
+                                                           @RequestParam(required = false) String docStatus) {
+        return Result.ok(flowService.approvalSteps(bizType, bizId, currentStep, docStatus == null ? "" : docStatus));
     }
 
     // ===== 合同 =====
@@ -183,7 +213,13 @@ public class TalentFlowController {
 
     @Data
     public static class EvalReq {
-        private BigDecimal score;
+        private List<RegEvalItem> items;
         private String conclusion;
+    }
+
+    @Data
+    public static class ApproveReq {
+        private boolean pass;
+        private String opinion;
     }
 }

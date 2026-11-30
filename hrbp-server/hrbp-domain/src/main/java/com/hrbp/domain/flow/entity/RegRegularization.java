@@ -24,4 +24,5 @@ public class RegRegularization extends BaseEntity {
     private String evalConclusion;
     private String docStatus;
     private LocalDate actualDate;
+    private Integer currentStep;
 }

@@ -27,7 +27,7 @@
         <el-table-column prop="effectiveDate" label="生效日期" width="100" />
         <el-table-column prop="docStatus" label="状态" width="85">
           <template #default="{ row }">
-            <el-tag size="small" :type="{ 草稿: 'info', 待审批: 'warning', 待生效: 'primary', 已生效: 'success', 已驳回: 'danger' }[row.docStatus]">{{ row.docStatus }}</el-tag>
+            <el-tag size="small" :type="{ 草稿: 'info', 待审批: 'warning', 待生效: 'primary', 已生效: 'success', 已驳回: 'danger', 生效冲突: 'danger' }[row.docStatus]">{{ row.docStatus }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column label="操作" width="190" fixed="right">
@@ -42,6 +42,20 @@
       </el-table>
 
     <DetailDrawer v-model="detailDrawer" :title="detailTitle" :groups="detailGroups">
+      <ApprovalSteps biz-type="异动" :biz-id="detail?.id" :current-step="detail?.currentStep || 0" :doc-status="detail?.docStatus" />
+
+      <div v-if="detail?.verifyStatus === '生效冲突'" class="conflict-box">
+        <el-alert type="error" :closable="false" title="生效冲突：目标编制缺额为负或目标部门异常，调整后点击「重新生效」" />
+        <el-button size="small" type="warning" style="margin-top:8px" @click="onRetryApply">重新生效</el-button>
+      </div>
+
+      <ApprovalSteps biz-type="异动" :biz-id="detail?.id" :current-step="detail?.currentStep || 0" :doc-status="detail?.docStatus" />
+
+      <div v-if="detail?.verifyStatus === '生效冲突'" class="conflict-box">
+        <el-alert type="error" :closable="false" title="生效冲突：目标编制缺额为负或目标部门异常，调整后点击「重新生效」" />
+        <el-button size="small" type="warning" style="margin-top:8px" @click="onRetryApply">重新生效</el-button>
+      </div>
+
       <ApprovalTimeline biz-type="异动" :biz-id="detail?.id" />
     </DetailDrawer>
     </ProTable>
@@ -80,7 +94,8 @@ import FormDrawer from '../../components/FormDrawer.vue'
 import ProTable from '../../components/ProTable.vue'
 import DetailDrawer from '../../components/DetailDrawer.vue'
 import ApprovalTimeline from '../../components/ApprovalTimeline.vue'
-import { getMovementPage, createMovement, submitMovement, approveMovement } from '../../api/flow'
+import ApprovalSteps from '../../components/ApprovalSteps.vue'
+import { getMovementPage, createMovement, submitMovement, approveMovement, retryApply } from '../../api/flow'
 import { getAllEmployees } from '../../api/employee'
 import { getDeptTree, getLevelMatrix } from '../../api/org'
 
@@ -109,7 +124,8 @@ const detailGroups = computed(() => {
     { title: '目标信息', fields: [
       { label: '目标部门', value: d.toDept },
       { label: '目标职位', value: d.toPosition },
-      { label: '目标职级', value: d.toLevel }
+      { label: '目标职级', value: d.toLevel },
+      { label: '目标缺额', value: d.toVacancy }
     ] }
   ]
 })
@@ -181,8 +197,16 @@ async function onSubmit(row) {
 }
 
 async function onApprove(row, pass) {
-  await approveMovement(row.id, pass)
-  ElMessage.success(pass ? '已通过，生效日自动回写' : '已驳回')
+  const { value } = await ElMessageBox.prompt('审批意见（选填）', pass ? '审批通过' : '驳回', { confirmButtonText: '确认', cancelButtonText: '取消' })
+  await approveMovement(row.id, pass, value || '')
+  ElMessage.success(pass ? '已通过' : '已驳回')
+  load()
+}
+
+async function onRetryApply() {
+  await retryApply(detail.value.id)
+  ElMessage.success('已重新生效')
+  detailDrawer.value = false
   load()
 }
 

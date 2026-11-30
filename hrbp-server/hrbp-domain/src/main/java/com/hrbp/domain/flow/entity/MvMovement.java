@@ -23,4 +23,8 @@ public class MvMovement extends BaseEntity {
     private String reason;
     private LocalDate effectiveDate;
     private String docStatus;
+    private Integer currentStep;
+    private Long fromDeptId;
+    private Integer toVacancy;
+    private String verifyStatus;
 }

@@ -39,6 +39,54 @@
       </el-table>
 
     <DetailDrawer v-model="detailDrawer" :title="detailTitle" :groups="detailGroups">
+      <h4 class="group-title">交接事项</h4>
+      <el-table :data="handoverItems" border size="small" style="margin-bottom:16px">
+        <el-table-column prop="itemType" label="类型" width="110" />
+        <el-table-column prop="itemName" label="事项" min-width="160" />
+        <el-table-column label="必备" width="70">
+          <template #default="{ row }">
+            <el-tag v-if="row.isRequired" size="small" type="danger">必备</el-tag><span v-else style="color:#bbb">可选</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="status" label="状态" width="90">
+          <template #default="{ row }">
+            <el-tag size="small" :type="{ 待处理: 'warning', 已完成: 'success', 不适用: 'info' }[row.status]">{{ row.status }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="150">
+          <template #default="{ row }">
+            <el-button v-if="row.status !== '已完成'" link type="success" @click="onItemDone(row)">完成</el-button>
+            <el-button v-if="row.status !== '不适用'" link type="info" @click="onItemNa(row)">不适用</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+
+      <ApprovalSteps biz-type="离职" :biz-id="detail?.id" :current-step="detail?.currentStep || 0" :doc-status="detail?.docStatus" />
+
+      <h4 class="group-title">交接事项</h4>
+      <el-table :data="handoverItems" border size="small" style="margin-bottom:16px">
+        <el-table-column prop="itemType" label="类型" width="110" />
+        <el-table-column prop="itemName" label="事项" min-width="160" />
+        <el-table-column label="必备" width="70">
+          <template #default="{ row }">
+            <el-tag v-if="row.isRequired" size="small" type="danger">必备</el-tag><span v-else style="color:#bbb">可选</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="status" label="状态" width="90">
+          <template #default="{ row }">
+            <el-tag size="small" :type="{ 待处理: 'warning', 已完成: 'success', 不适用: 'info' }[row.status]">{{ row.status }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="150">
+          <template #default="{ row }">
+            <el-button v-if="row.status !== '已完成'" link type="success" @click="onItemDone(row)">完成</el-button>
+            <el-button v-if="row.status !== '不适用'" link type="info" @click="onItemNa(row)">不适用</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+
+      <ApprovalSteps biz-type="离职" :biz-id="detail?.id" :current-step="detail?.currentStep || 0" :doc-status="detail?.docStatus" />
+
       <ApprovalTimeline biz-type="离职" :biz-id="detail?.id" />
     </DetailDrawer>
     </ProTable>
@@ -73,7 +121,8 @@ import FormDrawer from '../../components/FormDrawer.vue'
 import ProTable from '../../components/ProTable.vue'
 import DetailDrawer from '../../components/DetailDrawer.vue'
 import ApprovalTimeline from '../../components/ApprovalTimeline.vue'
-import { getOffboardingPage, createOffboarding, submitOffboarding, approveOffboarding, updateHandover, confirmOffboarding } from '../../api/flow'
+import ApprovalSteps from '../../components/ApprovalSteps.vue'
+import { getOffboardingPage, createOffboarding, submitOffboarding, approveOffboarding, updateHandover, confirmOffboarding, getHandoverItems, updateHandoverItem } from '../../api/flow'
 import { getAllEmployees } from '../../api/employee'
 
 const list = ref([])
@@ -81,6 +130,7 @@ const total = ref(0)
 const loading = ref(false)
 const detailDrawer = ref(false)
 const detail = ref(null)
+const handoverItems = ref([])
 const detailTitle = computed(() => (detail.value?.empName || '') + ' 离职详情')
 const detailGroups = computed(() => {
   const d = detail.value || {}
@@ -104,9 +154,10 @@ const detailGroups = computed(() => {
   ]
 })
 
-function openDetail(row) {
+async function openDetail(row) {
   detail.value = row
   detailDrawer.value = true
+  handoverItems.value = await getHandoverItems(row.id)
 }
 const pageNum = ref(1)
 const pageSize = ref(10)
@@ -123,7 +174,6 @@ async function load(reset) {
   if (reset) pageNum.value = 1
   loading.value = true
   try {
-    const d = await getOffboardingPage({ docStatus: query.value.docStatus || undefined, pageNum: pageNum.value, pageSize: pageSize.value })
     list.value = d.list; total.value = d.total
   } finally { loading.value = false }
 }
@@ -144,6 +194,19 @@ async function onCreate() {
 async function onSubmit(row) { await submitOffboarding(row.id); ElMessage.success('已提交'); load() }
 async function onApprove(row, pass) { await approveOffboarding(row.id, pass); ElMessage.success(pass ? '已通过' : '已撤销'); load() }
 async function onHandover(row) { await updateHandover(row.id, '已完成'); ElMessage.success('交接已完成'); load() }
+
+async function onItemDone(row) {
+  await updateHandoverItem(row.id, { status: '已完成' })
+  ElMessage.success('已完成')
+  handoverItems.value = await getHandoverItems(detail.value.id)
+}
+async function onItemNa(row) {
+  const { value } = await ElMessageBox.prompt('不适用原因', '标记不适用', { confirmButtonText: '确认', cancelButtonText: '取消', inputValidator: v => !!v || '原因必填' })
+  await updateHandoverItem(row.id, { status: '不适用', naReason: value })
+  ElMessage.success('已标记')
+  handoverItems.value = await getHandoverItems(detail.value.id)
+}
+
 
 async function onConfirm(row) {
   await ElMessageBox.confirm(`确认 ${row.empName} 离职？将回写员工状态、结束任职并解除合同`, '确认离职', { type: 'warning' })

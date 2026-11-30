@@ -22,4 +22,5 @@ public class OffOffboarding extends BaseEntity {
     private String interviewNote;
     private String perfStatus;
     private String contractStatus;
+    private Integer currentStep;
 }

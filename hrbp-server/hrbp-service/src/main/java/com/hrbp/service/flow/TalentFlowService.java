@@ -4,33 +4,113 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.hrbp.common.core.BizException;
 import com.hrbp.common.core.PageResult;
+import com.hrbp.common.security.UserContext;
 import com.hrbp.domain.employee.entity.EmpEmployee;
 import com.hrbp.domain.employee.entity.EmpJobRecord;
 import com.hrbp.domain.employee.mapper.EmpEmployeeMapper;
 import com.hrbp.domain.employee.mapper.EmpJobRecordMapper;
+import com.hrbp.domain.est.entity.EstLine;
+import com.hrbp.domain.est.mapper.EstLineMapper;
 import com.hrbp.domain.flow.entity.*;
 import com.hrbp.domain.flow.mapper.*;
+import com.hrbp.domain.org.entity.OrgDepartment;
+import com.hrbp.domain.org.mapper.OrgDepartmentMapper;
 import com.hrbp.service.sys.SystemService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
-/** 入转调离单据链路服务 */
+/** 入转调离单据链路服务（含多级审批链/交接清单/评估表/生效校验） */
 @Service
 @RequiredArgsConstructor
 public class TalentFlowService {
     private final ObOnboardingMapper onboardingMapper;
     private final RegRegularizationMapper regMapper;
+    private final RegEvalItemMapper evalItemMapper;
     private final MvMovementMapper movementMapper;
     private final OffOffboardingMapper offboardingMapper;
+    private final OffHandoverItemMapper handoverItemMapper;
     private final CtrContractMapper contractMapper;
     private final EmpEmployeeMapper employeeMapper;
     private final EmpJobRecordMapper jobRecordMapper;
+    private final EstLineMapper estLineMapper;
+    private final OrgDepartmentMapper departmentMapper;
     private final GrowthEventService growthService;
     private final SystemService systemService;
+
+    private static final String[] BASE_STEPS = {"直接上级", "部门负责人", "HRBP"};
+    private static final String LEADER_STEP = "中心负责人";
+
+    // ==================== 审批链工具 ====================
+    private List<String> chainOf(String biz, boolean needLeader) {
+        List<String> steps = new ArrayList<>(List.of(BASE_STEPS));
+        if (needLeader) steps.add(LEADER_STEP);
+        return steps;
+    }
+
+    /** 返回审批链状态视图 */
+    public List<Map<String, Object>> approvalSteps(String bizType, Long bizId, int currentStep, String docStatus) {
+        List<String> steps = chainOf(bizType, inferNeedLeader(bizType, bizId));
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (int i = 0; i < steps.size(); i++) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("stepNo", i + 1);
+            m.put("stepName", steps.get(i));
+            String state;
+            if ("已驳回".equals(docStatus) || "未通过".equals(docStatus)) {
+                state = i + 1 < currentStep ? "已通过" : (i + 1 == currentStep ? "已驳回" : "待审批");
+            } else if ("草稿".equals(docStatus)) {
+                state = "待审批";
+            } else if ("已转正".equals(docStatus) || "已生效".equals(docStatus) || "已离职".equals(docStatus)
+                    || "招聘中".equals(docStatus) || "生效中".equals(docStatus) || "已延期".equals(docStatus)) {
+                state = "已通过";
+            } else {
+                state = i + 1 < currentStep ? "已通过" : (i + 1 == currentStep ? "审批中" : "待审批");
+            }
+            m.put("state", state);
+            result.add(m);
+        }
+        return result;
+    }
+
+    private boolean inferNeedLeader(String bizType, Long bizId) {
+        switch (bizType) {
+            case "转正" -> {
+                RegRegularization r = regMapper.selectById(bizId);
+                if (r == null) return false;
+                boolean managerLevel = r.getJobLevel() != null && r.getJobLevel().startsWith("M");
+                boolean early = "提前".equals(r.getRegType());
+                return managerLevel || early;
+            }
+            case "异动" -> {
+                MvMovement m = movementMapper.selectById(bizId);
+                if (m == null) return false;
+                boolean promotion = "晋升".equals(m.getMvType()) || "降职".equals(m.getMvType());
+                boolean managerLevel = m.getToLevel() != null && m.getToLevel().startsWith("M");
+                boolean over = m.getToVacancy() != null && m.getToVacancy() < 0;
+                return promotion || managerLevel || over;
+            }
+            case "离职" -> {
+                OffOffboarding o = offboardingMapper.selectById(bizId);
+                if (o == null) return false;
+                EmpEmployee emp = employeeMapper.selectById(o.getEmpId());
+                boolean managerLevel = emp != null && emp.getJobLevel() != null && emp.getJobLevel().startsWith("M");
+                boolean special = "协商一致".equals(o.getOffType()) || "公司单方".equals(o.getOffType());
+                return managerLevel || special;
+            }
+            default -> {
+                return false;
+            }
+        }
+    }
 
     // ==================== 入职 ====================
     public PageResult<ObOnboarding> onboardingPage(String docStatus, String keyword, long pageNum, long pageSize) {
@@ -41,7 +121,6 @@ public class TalentFlowService {
         return PageResult.of(onboardingMapper.selectPage(new Page<>(pageNum, pageSize), qw));
     }
 
-    /** 确认入职四前置：计划日期≤今天 + 采集已提交 + 材料已交齐 */
     @Transactional
     public void confirmOnboarding(Long id) {
         ObOnboarding ob = mustGetOnboarding(id);
@@ -50,7 +129,6 @@ public class TalentFlowService {
         if (!"已提交".equals(ob.getCollectStatus())) throw new BizException("信息采集未提交");
         if (!"已交齐".equals(ob.getMaterialStatus())) throw new BizException("入职材料未交齐");
 
-        // 1. 生成员工档案（仅一次）
         EmpEmployee emp = new EmpEmployee();
         emp.setEmpNo(nextEmpNo());
         emp.setEmpName(ob.getEmpName());
@@ -62,7 +140,6 @@ public class TalentFlowService {
         emp.setEmpStatus("在职");
         employeeMapper.insert(emp);
 
-        // 2. 任职记录
         EmpJobRecord rec = new EmpJobRecord();
         rec.setEmpId(emp.getId());
         rec.setDeptId(ob.getDeptId());
@@ -73,7 +150,6 @@ public class TalentFlowService {
         rec.setIsCurrent(1);
         jobRecordMapper.insert(rec);
 
-        // 3. 待签订合同
         CtrContract ctr = new CtrContract();
         ctr.setContractNo("HT-" + LocalDate.now().getYear() + "-" + emp.getEmpNo() + "-01");
         ctr.setEmpId(emp.getId());
@@ -85,7 +161,6 @@ public class TalentFlowService {
         ctr.setSourceType("入职生成");
         contractMapper.insert(ctr);
 
-        // 4. 生成转正单（默认试用期 3 个月）
         RegRegularization reg = new RegRegularization();
         reg.setRegNo(nextNo("RG"));
         reg.setOnboardNo(ob.getOnboardNo());
@@ -98,9 +173,10 @@ public class TalentFlowService {
         reg.setTrialEnd(LocalDate.now().plusMonths(3));
         reg.setTrialMonths(3);
         reg.setDocStatus("待评估");
+        reg.setCurrentStep(0);
         regMapper.insert(reg);
+        createDefaultEvalItems(reg.getId());
 
-        // 5. 成长事件
         growthService.emit(emp.getId(), emp.getEmpNo(), emp.getEmpName(), "入职", LocalDate.now(),
                 ob.getEmpName() + "入职", "入职" + ob.getDeptName() + "，" + ob.getPositionName() + " " + ob.getJobLevel(),
                 "入职管理", ob.getOnboardNo(), 1);
@@ -142,45 +218,88 @@ public class TalentFlowService {
         return PageResult.of(regMapper.selectPage(new Page<>(pageNum, pageSize), qw));
     }
 
-    /** 提交评估 */
-    @Transactional
-    public void submitRegEval(Long id, java.math.BigDecimal score, String conclusion) {
-        systemService.recordApproval("转正", id, 1, "直接上级", currentUser(), "提交", "评估分 " + score + "，结论 " + conclusion);
-        RegRegularization reg = mustGetReg(id);
-        if (!"待评估".equals(reg.getDocStatus())) throw new BizException("当前状态不可评估");
-        reg.setEvalScore(score);
-        reg.setEvalConclusion(conclusion);
-        reg.setDocStatus("待审批");
-        regMapper.updateById(reg);
+    /** 默认 4 评估项：工作业绩40/专业能力30/协作与价值观20/出勤与纪律10 */
+    private void createDefaultEvalItems(Long regId) {
+        String[][] items = {{"工作业绩", "40"}, {"专业能力", "30"}, {"协作与价值观", "20"}, {"出勤与纪律", "10"}};
+        for (String[] it : items) {
+            RegEvalItem item = new RegEvalItem();
+            item.setRegId(regId);
+            item.setItemName(it[0]);
+            item.setWeight(Integer.parseInt(it[1]));
+            evalItemMapper.insert(item);
+        }
     }
 
-    /** 审批：通过→已转正回写员工转正日期；延期→已延期；不通过→未通过（终态） */
+    public List<RegEvalItem> evalItems(Long regId) {
+        return evalItemMapper.selectList(new LambdaQueryWrapper<RegEvalItem>()
+                .eq(RegEvalItem::getRegId, regId).orderByDesc(RegEvalItem::getWeight));
+    }
+
+    /** 提交评估：4 项自评+上级评分，加权总分（1-5）= Σ(上级评分×权重)/100 */
     @Transactional
-    public void approveReg(Long id, boolean pass) {
+    public void submitRegEval(Long regId, List<RegEvalItem> items, String conclusion) {
+        RegRegularization reg = mustGetReg(regId);
+        if (!"待评估".equals(reg.getDocStatus())) throw new BizException("当前状态不可评估");
+        BigDecimal total = BigDecimal.ZERO;
+        int weightSum = 0;
+        for (RegEvalItem it : items) {
+            RegEvalItem db = evalItemMapper.selectById(it.getId());
+            if (db == null || !db.getRegId().equals(regId)) throw new BizException("评估项不匹配");
+            db.setSelfScore(it.getSelfScore());
+            db.setManagerScore(it.getManagerScore());
+            db.setProxyReason(it.getProxyReason());
+            evalItemMapper.updateById(db);
+            if (it.getManagerScore() != null && it.getWeight() != null) {
+                total = total.add(it.getManagerScore().multiply(BigDecimal.valueOf(it.getWeight())));
+                weightSum += it.getWeight();
+            }
+        }
+        if (weightSum != 100) throw new BizException("评估项权重合计须为 100%");
+        BigDecimal weighted = total.divide(BigDecimal.valueOf(100), 1, RoundingMode.HALF_UP);
+        reg.setEvalScore(weighted);
+        reg.setEvalConclusion(conclusion);
+        reg.setDocStatus("待审批");
+        reg.setCurrentStep(1);
+        regMapper.updateById(reg);
+        systemService.recordApproval("转正", regId, 1, "直接上级", currentUser(), "提交",
+                "加权总分 " + weighted + "，结论 " + conclusion);
+    }
+
+    /** 多级审批：逐步推进，经理级及以上/提前转正加签中心负责人 */
+    @Transactional
+    public void approveReg(Long id, boolean pass, String opinion) {
         RegRegularization reg = mustGetReg(id);
         if (!"待审批".equals(reg.getDocStatus())) throw new BizException("当前状态不可审批");
-        systemService.recordApproval("转正", id, 2, "HRBP", currentUser(), pass ? "通过" : "驳回", null);
-        if (pass && "通过".equals(reg.getEvalConclusion())) {
-            reg.setDocStatus("已转正");
-            reg.setActualDate(LocalDate.now());
-            EmpEmployee emp = employeeMapper.selectById(reg.getEmpId());
-            emp.setRegularDate(LocalDate.now());
-            employeeMapper.updateById(emp);
-            growthService.emit(reg.getEmpId(), emp.getEmpNo(), reg.getEmpName(), "转正", LocalDate.now(),
-                    reg.getEmpName() + "转正", "试用期评估 " + reg.getEvalScore() + " 分，按期转正",
-                    "转正管理", reg.getRegNo(), 1);
-        } else if (pass && "延期".equals(reg.getEvalConclusion())) {
-            // 延期一次为限且总试用期 ≤6 个月
-            if (reg.getTrialMonths() >= 6) throw new BizException("总试用期已达 6 个月上限，不可延期");
-            reg.setDocStatus("已延期");
-            reg.setTrialEnd(reg.getTrialEnd().plusMonths(2));
-            reg.setTrialMonths(reg.getTrialMonths() + 2);
-            growthService.emit(reg.getEmpId(), null, reg.getEmpName(), "转正延期", LocalDate.now(),
-                    reg.getEmpName() + "转正延期", "试用期延期 2 个月", "转正管理", reg.getRegNo(), 1);
-        } else {
+        boolean needLeader = inferNeedLeader("转正", id);
+        List<String> steps = chainOf("转正", needLeader);
+        int step = reg.getCurrentStep() == null ? 1 : reg.getCurrentStep();
+        systemService.recordApproval("转正", id, step, steps.get(step - 1), currentUser(), pass ? "通过" : "驳回", opinion);
+        if (!pass) {
             reg.setDocStatus("未通过");
             growthService.emit(reg.getEmpId(), null, reg.getEmpName(), "转正未通过", LocalDate.now(),
                     reg.getEmpName() + "试用期未通过", "评估结论不通过", "转正管理", reg.getRegNo(), 1);
+        } else if (step < steps.size()) {
+            reg.setCurrentStep(step + 1);
+        } else {
+            if ("通过".equals(reg.getEvalConclusion())) {
+                reg.setDocStatus("已转正");
+                reg.setActualDate(LocalDate.now());
+                EmpEmployee emp = employeeMapper.selectById(reg.getEmpId());
+                emp.setRegularDate(LocalDate.now());
+                employeeMapper.updateById(emp);
+                growthService.emit(reg.getEmpId(), emp.getEmpNo(), reg.getEmpName(), "转正", LocalDate.now(),
+                        reg.getEmpName() + "转正", "试用期评估 " + reg.getEvalScore() + " 分，按期转正", "转正管理", reg.getRegNo(), 1);
+            } else if ("延期".equals(reg.getEvalConclusion())) {
+                if (reg.getTrialMonths() >= 6) throw new BizException("总试用期已达 6 个月上限，不可延期");
+                reg.setDocStatus("已延期");
+                reg.setTrialEnd(reg.getTrialEnd().plusMonths(2));
+                reg.setTrialMonths(reg.getTrialMonths() + 2);
+                reg.setCurrentStep(0);
+                growthService.emit(reg.getEmpId(), null, reg.getEmpName(), "转正延期", LocalDate.now(),
+                        reg.getEmpName() + "转正延期", "试用期延期 2 个月", "转正管理", reg.getRegNo(), 1);
+            } else {
+                reg.setDocStatus("未通过");
+            }
         }
         regMapper.updateById(reg);
     }
@@ -193,41 +312,61 @@ public class TalentFlowService {
         return PageResult.of(movementMapper.selectPage(new Page<>(pageNum, pageSize), qw));
     }
 
-    /** 发起异动：类型由职级自动判定 */
+    /** 发起异动：快照原信息 + 目标缺额快照 + 首轮校验 */
     @Transactional
     public MvMovement createMovement(MvMovement mv) {
         EmpEmployee emp = employeeMapper.selectById(mv.getEmpId());
         if (emp == null) throw new BizException("员工不存在");
         if (!"在职".equals(emp.getEmpStatus())) throw new BizException("仅在职员工可发起异动");
-        // 进行中单据拦截
         long running = movementMapper.selectCount(new LambdaQueryWrapper<MvMovement>()
                 .eq(MvMovement::getEmpId, mv.getEmpId())
                 .in(MvMovement::getDocStatus, "草稿", "待审批", "待生效"));
         if (running > 0) throw new BizException("该员工存在进行中的异动单");
+
         mv.setMvNo(nextNo("MV"));
         mv.setEmpName(emp.getEmpName());
-        mv.setFromDept(null);
+        mv.setFromDeptId(emp.getDeptId());
+        OrgDepartment fromDept = emp.getDeptId() == null ? null : departmentMapper.selectById(emp.getDeptId());
+        mv.setFromDept(fromDept == null ? null : fromDept.getDeptName());
         mv.setFromPosition(emp.getPositionName());
         mv.setFromLevel(emp.getJobLevel());
-        // 类型判定
         mv.setMvType(judgeMvType(emp.getJobLevel(), mv.getToLevel()));
+        mv.setToVacancy(targetVacancy(mv));
+        List<String> errors = verifyMovement(mv, false);
+        mv.setVerifyStatus(errors.isEmpty() ? "校验通过" : "生效冲突");
         mv.setDocStatus("草稿");
+        mv.setCurrentStep(0);
         movementMapper.insert(mv);
         return mv;
     }
 
-    private String judgeMvType(String fromLevel, String toLevel) {
-        if (fromLevel == null || toLevel == null || fromLevel.equals(toLevel)) return "调岗";
-        int from = levelRank(fromLevel), to = levelRank(toLevel);
-        return to > from ? "晋升" : (to < from ? "降职" : "调岗");
+    /** 目标编制缺额：按目标部门匹配生效中编制行 */
+    private Integer targetVacancy(MvMovement mv) {
+        List<EstLine> lines = estLineMapper.selectList(new LambdaQueryWrapper<EstLine>()
+                .eq(EstLine::getEstStatus, "生效中")
+                .eq(mv.getToDeptId() != null, EstLine::getDeptId, mv.getToDeptId()));
+        if (lines.isEmpty()) return null;
+        int quota = 0, inc = 0, hold = 0;
+        for (EstLine l : lines) {
+            quota += l.getQuota() == null ? 0 : l.getQuota();
+            inc += l.getIncumbent() == null ? 0 : l.getIncumbent();
+            hold += l.getRecruitHold() == null ? 0 : l.getRecruitHold();
+        }
+        return quota - inc - hold;
     }
 
-    private int levelRank(String code) {
-        try {
-            return Integer.parseInt(code.replaceAll("\\D", ""));
-        } catch (Exception e) {
-            return 0;
+    /** 生效校验：目标部门启用 + 缺额为负时需加签（strict 模式阻断生效） */
+    private List<String> verifyMovement(MvMovement mv, boolean strict) {
+        List<String> errors = new ArrayList<>();
+        if (mv.getToDeptId() != null) {
+            OrgDepartment dept = departmentMapper.selectById(mv.getToDeptId());
+            if (dept == null) errors.add("目标部门不存在");
+            else if (dept.getStatus() != null && dept.getStatus() == 0) errors.add("目标部门已停用");
         }
+        if (strict && mv.getToVacancy() != null && mv.getToVacancy() < 0) {
+            errors.add("目标编制缺额为负（超编），需中心负责人审批后生效");
+        }
+        return errors;
     }
 
     @Transactional
@@ -235,18 +374,25 @@ public class TalentFlowService {
         MvMovement mv = mustGetMovement(id);
         if (!"草稿".equals(mv.getDocStatus())) throw new BizException("仅草稿可提交");
         mv.setDocStatus("待审批");
+        mv.setCurrentStep(1);
         movementMapper.updateById(mv);
+        systemService.recordApproval("异动", id, 1, "原直接上级", currentUser(), "提交", null);
     }
 
+    /** 多级审批：晋升降职/经理级/超编加签中心负责人 */
     @Transactional
-    public void approveMovement(Long id, boolean pass) {
+    public void approveMovement(Long id, boolean pass, String opinion) {
         MvMovement mv = mustGetMovement(id);
         if (!"待审批".equals(mv.getDocStatus())) throw new BizException("当前状态不可审批");
-        systemService.recordApproval("异动", id, 2, "HRBP", currentUser(), pass ? "通过" : "驳回", null);
+        boolean needLeader = inferNeedLeader("异动", id);
+        List<String> steps = chainOf("异动", needLeader);
+        int step = mv.getCurrentStep() == null ? 1 : mv.getCurrentStep();
+        systemService.recordApproval("异动", id, step, steps.get(step - 1), currentUser(), pass ? "通过" : "驳回", opinion);
         if (!pass) {
             mv.setDocStatus("已驳回");
+        } else if (step < steps.size()) {
+            mv.setCurrentStep(step + 1);
         } else {
-            // 生效日晚于今天则待生效，否则立即生效
             if (mv.getEffectiveDate().isAfter(LocalDate.now())) {
                 mv.setDocStatus("待生效");
             } else {
@@ -257,11 +403,18 @@ public class TalentFlowService {
         movementMapper.updateById(mv);
     }
 
-    /** 生效执行（定时/手动触发） */
+    /** 生效执行：生效前二次校验，失败进入生效冲突 */
     @Transactional
     public void applyMovement(MvMovement mv) {
+        List<String> errors = verifyMovement(mv, true);
+        if (!errors.isEmpty()) {
+            mv.setDocStatus("生效冲突");
+            mv.setVerifyStatus("生效冲突");
+            movementMapper.updateById(mv);
+            systemService.recordApproval("异动", mv.getId(), 99, "生效校验", "system", "驳回", String.join("；", errors));
+            return;
+        }
         EmpEmployee emp = employeeMapper.selectById(mv.getEmpId());
-        // 结束原任职
         EmpJobRecord current = jobRecordMapper.selectOne(new LambdaQueryWrapper<EmpJobRecord>()
                 .eq(EmpJobRecord::getEmpId, mv.getEmpId()).eq(EmpJobRecord::getIsCurrent, 1));
         if (current != null) {
@@ -269,7 +422,6 @@ public class TalentFlowService {
             current.setEndDate(mv.getEffectiveDate().minusDays(1));
             jobRecordMapper.updateById(current);
         }
-        // 新任职
         EmpJobRecord rec = new EmpJobRecord();
         rec.setEmpId(mv.getEmpId());
         rec.setDeptId(mv.getToDeptId());
@@ -279,7 +431,6 @@ public class TalentFlowService {
         rec.setStartDate(mv.getEffectiveDate());
         rec.setIsCurrent(1);
         jobRecordMapper.insert(rec);
-        // 回写员工
         emp.setDeptId(mv.getToDeptId());
         emp.setPositionName(mv.getToPosition());
         emp.setJobLevel(mv.getToLevel());
@@ -287,6 +438,7 @@ public class TalentFlowService {
         growthService.emit(mv.getEmpId(), emp.getEmpNo(), mv.getEmpName(), mv.getMvType(), mv.getEffectiveDate(),
                 mv.getEmpName() + mv.getMvType(), mv.getFromPosition() + " " + mv.getFromLevel() + " → " + mv.getToPosition() + " " + mv.getToLevel(),
                 "调岗晋升", mv.getMvNo(), 1);
+        mv.setVerifyStatus("校验通过");
         mv.setDocStatus("已生效");
         movementMapper.updateById(mv);
     }
@@ -298,6 +450,15 @@ public class TalentFlowService {
                 .le(MvMovement::getEffectiveDate, LocalDate.now()));
         due.forEach(this::applyMovement);
         return due.size();
+    }
+
+    /** 生效冲突单：调整后重新生效 */
+    @Transactional
+    public void retryApply(Long id) {
+        MvMovement mv = mustGetMovement(id);
+        if (!"生效冲突".equals(mv.getDocStatus())) throw new BizException("非生效冲突单");
+        mv.setDocStatus("待生效");
+        applyMovement(mv);
     }
 
     // ==================== 离职 ====================
@@ -319,8 +480,11 @@ public class TalentFlowService {
         off.setOffNo(nextNo("OB"));
         off.setEmpName(emp.getEmpName());
         off.setPositionName(emp.getPositionName());
+        OrgDepartment dept = emp.getDeptId() == null ? null : departmentMapper.selectById(emp.getDeptId());
+        off.setDeptName(dept == null ? null : dept.getDeptName());
         off.setDocStatus("草稿");
         off.setHandoverStatus("待交接");
+        off.setCurrentStep(0);
         offboardingMapper.insert(off);
         return off;
     }
@@ -330,19 +494,78 @@ public class TalentFlowService {
         OffOffboarding off = mustGetOff(id);
         if (!"草稿".equals(off.getDocStatus())) throw new BizException("仅草稿可提交");
         off.setDocStatus("待审批");
+        off.setCurrentStep(1);
         offboardingMapper.updateById(off);
+        systemService.recordApproval("离职", id, 1, "直接上级", currentUser(), "提交", null);
     }
 
+    /** 多级审批：经理级/协商/单方加签中心负责人；终审通过生成默认交接清单 */
     @Transactional
-    public void approveOffboarding(Long id, boolean pass) {
+    public void approveOffboarding(Long id, boolean pass, String opinion) {
         OffOffboarding off = mustGetOff(id);
         if (!"待审批".equals(off.getDocStatus())) throw new BizException("当前状态不可审批");
-        systemService.recordApproval("离职", id, 2, "HRBP", currentUser(), pass ? "通过" : "驳回", null);
-        off.setDocStatus(pass ? "待离职" : "已撤销");
+        boolean needLeader = inferNeedLeader("离职", id);
+        List<String> steps = chainOf("离职", needLeader);
+        int step = off.getCurrentStep() == null ? 1 : off.getCurrentStep();
+        systemService.recordApproval("离职", id, step, steps.get(step - 1), currentUser(), pass ? "通过" : "驳回", opinion);
+        if (!pass) {
+            off.setDocStatus("已撤销");
+        } else if (step < steps.size()) {
+            off.setCurrentStep(step + 1);
+        } else {
+            off.setDocStatus("待离职");
+            createDefaultHandoverItems(off.getId());
+        }
         offboardingMapper.updateById(off);
     }
 
-    /** 确认离职四前置：审批通过 + 最后工作日≤今天 + 交接完成 */
+    /** 默认交接清单：工作交接/资产归还/账号停用为必备 */
+    private void createDefaultHandoverItems(Long offId) {
+        String[][] items = {
+                {"工作交接", "工作内容与待办交接", "1"},
+                {"资产归还", "办公设备与资产归还", "1"},
+                {"账号停用", "系统账号与权限停用", "1"},
+                {"财务结算", "报销与借款清算", "0"},
+                {"合同文件", "纸质合同与档案移交", "0"}
+        };
+        for (String[] it : items) {
+            OffHandoverItem item = new OffHandoverItem();
+            item.setOffId(offId);
+            item.setItemType(it[0]);
+            item.setItemName(it[1]);
+            item.setIsRequired(Integer.parseInt(it[2]));
+            item.setStatus("待处理");
+            handoverItemMapper.insert(item);
+        }
+    }
+
+    public List<OffHandoverItem> handoverItems(Long offId) {
+        return handoverItemMapper.selectList(new LambdaQueryWrapper<OffHandoverItem>()
+                .eq(OffHandoverItem::getOffId, offId).orderByAsc(OffHandoverItem::getId));
+    }
+
+    /** 更新交接项：不适用须填原因；全部完成则单据交接状态=已完成 */
+    @Transactional
+    public void updateHandoverItem(Long itemId, String status, String naReason) {
+        OffHandoverItem item = handoverItemMapper.selectById(itemId);
+        if (item == null) throw new BizException("交接项不存在");
+        if ("不适用".equals(status) && (naReason == null || naReason.isBlank())) {
+            throw new BizException("选不适用必须填写原因");
+        }
+        item.setStatus(status);
+        item.setNaReason(naReason);
+        handoverItemMapper.updateById(item);
+        List<OffHandoverItem> all = handoverItems(item.getOffId());
+        OffOffboarding off = mustGetOff(item.getOffId());
+        boolean allDone = all.stream().allMatch(i -> "已完成".equals(i.getStatus()) || "不适用".equals(i.getStatus()));
+        off.setHandoverStatus(allDone ? "已完成" : "交接中");
+        if ("待离职".equals(off.getDocStatus()) && off.getLastWorkDate().isBefore(LocalDate.now().plusDays(1))) {
+            off.setDocStatus("待确认");
+        }
+        offboardingMapper.updateById(off);
+    }
+
+    /** 确认离职四前置：审批通过 + 最后工作日≤今天 + 必备交接完成 + 无进行中异动 */
     @Transactional
     public void confirmOffboarding(Long id) {
         OffOffboarding off = mustGetOff(id);
@@ -350,8 +573,12 @@ public class TalentFlowService {
             throw new BizException("当前状态不可确认离职");
         }
         if (off.getLastWorkDate().isAfter(LocalDate.now())) throw new BizException("最后工作日未到");
-        if (!"已完成".equals(off.getHandoverStatus())) throw new BizException("交接事项未完成");
-        // 进行中异动拦截
+        List<OffHandoverItem> items = handoverItems(id);
+        List<String> undone = items.stream()
+                .filter(i -> i.getIsRequired() != null && i.getIsRequired() == 1)
+                .filter(i -> !"已完成".equals(i.getStatus()) && !"不适用".equals(i.getStatus()))
+                .map(OffHandoverItem::getItemName).toList();
+        if (!undone.isEmpty()) throw new BizException("必备交接未完成：" + String.join("、", undone));
         long mvRunning = movementMapper.selectCount(new LambdaQueryWrapper<MvMovement>()
                 .eq(MvMovement::getEmpId, off.getEmpId())
                 .in(MvMovement::getDocStatus, "草稿", "待审批", "待生效"));
@@ -360,7 +587,6 @@ public class TalentFlowService {
         EmpEmployee emp = employeeMapper.selectById(off.getEmpId());
         emp.setEmpStatus("离职");
         employeeMapper.updateById(emp);
-        // 结束任职
         EmpJobRecord current = jobRecordMapper.selectOne(new LambdaQueryWrapper<EmpJobRecord>()
                 .eq(EmpJobRecord::getEmpId, off.getEmpId()).eq(EmpJobRecord::getIsCurrent, 1));
         if (current != null) {
@@ -368,7 +594,6 @@ public class TalentFlowService {
             current.setEndDate(off.getLastWorkDate());
             jobRecordMapper.updateById(current);
         }
-        // 生成合同解除待办（生效中合同标记解除）
         List<CtrContract> active = contractMapper.selectList(new LambdaQueryWrapper<CtrContract>()
                 .eq(CtrContract::getEmpId, off.getEmpId()).eq(CtrContract::getStatus, "生效中"));
         for (CtrContract c : active) {
@@ -379,9 +604,11 @@ public class TalentFlowService {
             growthService.emit(off.getEmpId(), emp.getEmpNo(), off.getEmpName(), "合同解除", off.getLastWorkDate(),
                     off.getEmpName() + "合同解除", c.getContractNo() + " 因离职解除", "合同管理", c.getContractNo(), 1);
         }
+        off.setContractStatus(active.isEmpty() ? "无生效合同" : "已解除");
         growthService.emit(off.getEmpId(), emp.getEmpNo(), off.getEmpName(), "离职", off.getLastWorkDate(),
                 off.getEmpName() + "离职", off.getOffType() + "：" + (off.getOffReason() == null ? "" : off.getOffReason()),
                 "离职管理", off.getOffNo(), 1);
+        off.setPerfStatus("已处理");
         off.setDocStatus("已离职");
         offboardingMapper.updateById(off);
     }
@@ -419,7 +646,6 @@ public class TalentFlowService {
                 c.getEmpName() + "合同签订", c.getContractNo() + " " + c.getContractType(), "合同管理", c.getContractNo(), 1);
     }
 
-    /** 续签：原合同→已续签，新合同生效中 */
     @Transactional
     public CtrContract renewContract(Long id, LocalDate newEndDate) {
         CtrContract old = mustGetContract(id);
@@ -457,7 +683,6 @@ public class TalentFlowService {
                 c.getEmpName() + "合同解除", c.getContractNo() + "：" + reason, "合同管理", c.getContractNo(), 1);
     }
 
-    /** 到期合同扫描：到期未续签自动转已到期 */
     @Transactional
     public int expireDueContracts() {
         List<CtrContract> due = contractMapper.selectList(new LambdaQueryWrapper<CtrContract>()
@@ -503,8 +728,22 @@ public class TalentFlowService {
     }
 
     private String currentUser() {
-        var u = com.hrbp.common.security.UserContext.get();
+        var u = UserContext.get();
         return u == null ? "system" : u.getRealName();
+    }
+
+    private String judgeMvType(String fromLevel, String toLevel) {
+        if (fromLevel == null || toLevel == null || fromLevel.equals(toLevel)) return "调岗";
+        int from = levelRank(fromLevel), to = levelRank(toLevel);
+        return to > from ? "晋升" : (to < from ? "降职" : "调岗");
+    }
+
+    private int levelRank(String code) {
+        try {
+            return Integer.parseInt(code.replaceAll("\\D", ""));
+        } catch (Exception e) {
+            return 0;
+        }
     }
 
     private String nextNo(String prefix) {

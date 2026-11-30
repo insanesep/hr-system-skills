@@ -41,6 +41,10 @@
       </el-table>
 
     <DetailDrawer v-model="detailDrawer" :title="detailTitle" :groups="detailGroups">
+      <ApprovalSteps biz-type="入职" :biz-id="detail?.id" :current-step="detail?.currentStep || 0" :doc-status="detail?.docStatus" />
+
+      <ApprovalSteps biz-type="入职" :biz-id="detail?.id" :current-step="detail?.currentStep || 0" :doc-status="detail?.docStatus" />
+
       <ApprovalTimeline biz-type="入职" :biz-id="detail?.id" />
     </DetailDrawer>
     </ProTable>
@@ -86,6 +90,7 @@ import FormDrawer from '../../components/FormDrawer.vue'
 import ProTable from '../../components/ProTable.vue'
 import DetailDrawer from '../../components/DetailDrawer.vue'
 import ApprovalTimeline from '../../components/ApprovalTimeline.vue'
+import ApprovalSteps from '../../components/ApprovalSteps.vue'
 import { getOnboardingPage, createOnboarding, confirmOnboarding, absentOnboarding } from '../../api/flow'
 import { getDeptTree } from '../../api/org'
 

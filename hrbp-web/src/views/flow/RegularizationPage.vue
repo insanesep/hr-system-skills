@@ -40,15 +40,30 @@
       </el-table>
 
     <DetailDrawer v-model="detailDrawer" :title="detailTitle" :groups="detailGroups">
+      <ApprovalSteps biz-type="转正" :biz-id="detail?.id" :current-step="detail?.currentStep || 0" :doc-status="detail?.docStatus" />
+
+      <ApprovalSteps biz-type="转正" :biz-id="detail?.id" :current-step="detail?.currentStep || 0" :doc-status="detail?.docStatus" />
+
       <ApprovalTimeline biz-type="转正" :biz-id="detail?.id" />
     </DetailDrawer>
     </ProTable>
 
-    <FormDrawer v-model="dialog" title="转正评估" :width="480" submit-text="提交评估" @submit="onEval">
+    <FormDrawer v-model="dialog" title="转正评估" :width="720" submit-text="提交评估" @submit="onEval">
+      <div style="margin-bottom:12px;color:var(--p-muted);font-size:12px">加权总分 = Σ(上级评分 × 权重) ÷ 100，实时计算：<b style="color:#f56c6c">{{ liveScore }} 分</b></div>
+      <el-table :data="evalItems" border size="small" style="margin-bottom:14px">
+        <el-table-column prop="itemName" label="评估项" width="140" />
+        <el-table-column prop="weight" label="权重%" width="90" align="right" />
+        <el-table-column label="自评分(1-5)" width="140">
+          <template #default="{ row }"><el-input-number v-model="row.selfScore" :min="1" :max="5" :step="0.5" size="small" /></template>
+        </el-table-column>
+        <el-table-column label="上级评分(1-5)" width="140">
+          <template #default="{ row }"><el-input-number v-model="row.managerScore" :min="1" :max="5" :step="0.5" size="small" /></template>
+        </el-table-column>
+        <el-table-column label="代评原因" min-width="160">
+          <template #default="{ row }"><el-input v-model="row.proxyReason" size="small" placeholder="上级代评时填写" /></template>
+        </el-table-column>
+      </el-table>
       <el-form label-width="90px">
-        <el-form-item label="评估总分">
-          <el-rate v-model="evalScore" :max="5" show-score />
-        </el-form-item>
         <el-form-item label="评估结论">
           <el-radio-group v-model="evalConclusion">
             <el-radio value="通过">通过</el-radio><el-radio value="延期">延期（+2月，上限6月）</el-radio><el-radio value="不通过">不通过</el-radio>
@@ -68,7 +83,8 @@ import FormDrawer from '../../components/FormDrawer.vue'
 import ProTable from '../../components/ProTable.vue'
 import DetailDrawer from '../../components/DetailDrawer.vue'
 import ApprovalTimeline from '../../components/ApprovalTimeline.vue'
-import { getRegPage, submitRegEval, approveReg } from '../../api/flow'
+import ApprovalSteps from '../../components/ApprovalSteps.vue'
+import { getRegPage, submitRegEval, approveReg, getEvalItems } from '../../api/flow'
 
 const list = ref([])
 const total = ref(0)
@@ -111,8 +127,12 @@ const fields = [
 ]
 const dialog = ref(false)
 const current = ref(null)
-const evalScore = ref(4)
+const evalItems = ref([])
 const evalConclusion = ref('通过')
+const liveScore = computed(() => {
+  const sum = evalItems.value.reduce((s, it) => s + (it.managerScore || 0) * (it.weight || 0), 0)
+  return (sum / 100).toFixed(1)
+})
 
 function daysLeft(row) {
   return Math.max(0, Math.ceil((new Date(row.trialEnd) - Date.now()) / 86400000))
@@ -127,16 +147,17 @@ async function load(reset) {
   } finally { loading.value = false }
 }
 
-function openEval(row) {
+async function openEval(row) {
   current.value = row
-  evalScore.value = 4
   evalConclusion.value = '通过'
+  const items = await getEvalItems(row.id)
+  evalItems.value = items.map(it => ({ id: Number(it.id), itemName: it.itemName, weight: it.weight, selfScore: it.selfScore, managerScore: it.managerScore, proxyReason: it.proxyReason }))
   dialog.value = true
 }
 
 async function onEval() {
-  await submitRegEval(current.value.id, { score: evalScore.value, conclusion: evalConclusion.value })
-  ElMessage.success('评估已提交，待审批')
+  await submitRegEval(current.value.id, { items: evalItems.value, conclusion: evalConclusion.value })
+  ElMessage.success('评估已提交，进入多级审批')
   dialog.value = false
   load()
 }
