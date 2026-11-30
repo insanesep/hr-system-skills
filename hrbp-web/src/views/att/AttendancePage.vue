@@ -11,7 +11,7 @@
         </QueryForm>
         <ProTable title="日考勤" :total="dailyTotal" v-model:page-num="dailyQuery.pageNum" v-model:page-size="pageSize10" :loading="loading" @refresh="loadDaily()" @page-change="loadDaily()" @size-change="loadDaily(1)">
         <el-table :data="dailyList" border>
-          <el-table-column prop="empName" label="姓名" width="90" />
+          <el-table-column prop="empName" label="姓名" min-width="90" />
           <el-table-column prop="attDate" label="日期" width="110" />
           <el-table-column prop="shiftName" label="班次" width="90" />
           <el-table-column prop="checkIn" label="上班打卡" width="100" />
@@ -21,7 +21,7 @@
               <el-tag size="small" :type="row.dayStatus === '正常' ? 'success' : (['迟到','早退','缺卡','旷工'].includes(row.dayStatus) ? 'danger' : 'warning')">{{ row.dayStatus }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="dataSource" label="来源" width="100" />
+          <el-table-column prop="dataSource" label="来源" min-width="100" />
         </el-table>
         </ProTable>
       </el-tab-pane>
@@ -31,7 +31,7 @@
         <QueryForm v-model="monthQuery" :fields="monthFields" @search="loadMonth(1)" @reset="loadMonth(1)" />
         <ProTable title="月度汇总" :total="monthTotal" v-model:page-num="monthQuery.pageNum" v-model:page-size="pageSize10" :loading="loading" @refresh="loadMonth()" @page-change="loadMonth()" @size-change="loadMonth(1)">
         <el-table :data="monthList" border>
-          <el-table-column prop="empName" label="姓名" width="90" />
+          <el-table-column prop="empName" label="姓名" min-width="90" />
           <el-table-column prop="month" label="月份" width="90" />
           <el-table-column prop="shouldDays" label="应出勤" width="80" align="right" />
           <el-table-column prop="actualDays" label="实际出勤" width="90" align="right" />
