@@ -10,20 +10,13 @@
           </div>
         </div>
 
-        <el-card shadow="never">
-          <div class="toolbar">
-            <el-input v-model="query.keyword" placeholder="编制编号 / 职位 / 部门" clearable style="width:200px" @change="load(1)" />
-            <el-select v-model="query.estStatus" placeholder="编制状态" clearable style="width:120px" @change="load(1)">
-              <el-option v-for="s in ['待审批','生效中','已驳回','已停用','已结束']" :key="s" :label="s" :value="s" />
-            </el-select>
-            <el-select v-model="query.empType" placeholder="用工形式" clearable style="width:140px" @change="load(1)">
-              <el-option v-for="s in ['全职-正式','实习生','劳务外包','兼职PT']" :key="s" :label="s" :value="s" />
-            </el-select>
-            <el-select v-model="query.estPlanType" placeholder="编制计划" clearable style="width:120px" @change="load(1)">
-              <el-option v-for="s in ['新增','保留','调出','划拨']" :key="s" :label="s" :value="s" />
-            </el-select>
+        <QueryForm v-model="query" :fields="fields" @search="load(1)" @reset="load(1)">
+          <template #actions>
             <el-button type="primary" @click="openCreate">新增编制</el-button>
-          </div>
+          </template>
+        </QueryForm>
+
+        <el-card shadow="never">
 
           <el-table :data="list" border v-loading="loading">
             <el-table-column prop="estNo" label="编制编号" width="130" />
@@ -233,13 +226,21 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { getEstPage, getEstStats, createEst, adjustEst, approveEst, toggleEst, getOutsourceOver,
          getIncumbents, confirmIncumbent, getEstLogs, getEstPlans, saveEstPlan } from '../../api/est'
 import { getDeptTree, getPositions } from '../../api/org'
+import QueryForm from '../../components/QueryForm.vue'
+
+const fields = [
+  { key: 'keyword', label: '关键字', type: 'input', placeholder: '编制编号 / 职位 / 部门' },
+  { key: 'estStatus', label: '编制状态', type: 'select', options: ['待审批', '生效中', '已驳回', '已停用', '已结束'], width: '130px' },
+  { key: 'empType', label: '用工形式', type: 'select', options: ['全职-正式', '实习生', '劳务外包', '兼职PT'], width: '140px' },
+  { key: 'estPlanType', label: '编制计划', type: 'select', options: ['新增', '保留', '调出', '划拨'], width: '120px' }
+]
 
 const tab = ref('ledger')
 const list = ref([])
 const total = ref(0)
 const loading = ref(false)
 const stats = ref({})
-const query = ref({ keyword: '', estStatus: '', empType: '', estPlanType: '', pageNum: 1, pageSize: 10 })
+const query = ref({ keyword: undefined, estStatus: undefined, empType: undefined, estPlanType: undefined, pageNum: 1, pageSize: 10 })
 const deptTree = ref([])
 const positionOptions = ref([])
 

@@ -1,16 +1,8 @@
 <template>
   <div>
+    <QueryForm v-model="query" :fields="fields" @search="load(1)" @reset="load(1)" />
+
     <el-card shadow="never">
-      <div class="toolbar">
-        <el-input v-model="query.keyword" placeholder="姓名 / 工号 / 手机号" clearable style="width:200px" :prefix-icon="Search" @change="load(1)" />
-        <el-cascader v-model="deptPath" :options="deptTree" :props="{ label: 'deptName', value: 'id', checkStrictly: true }"
-                     placeholder="所属部门" clearable style="width:200px" @change="load(1)" />
-        <el-select v-model="query.empStatus" placeholder="在职状态" clearable style="width:120px" @change="load(1)">
-          <el-option label="在职" value="在职" /><el-option label="离职" value="离职" />
-        </el-select>
-        <el-date-picker v-model="hireRange" type="daterange" value-format="YYYY-MM-DD"
-                        start-placeholder="入职起" end-placeholder="入职止" style="width:240px" @change="load(1)" />
-      </div>
 
       <el-table :data="list" border v-loading="loading" @row-click="openDetail" style="cursor:pointer">
         <el-table-column prop="empNo" label="工号" width="90" />
@@ -103,7 +95,7 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
-import { Search } from '@element-plus/icons-vue'
+import QueryForm from '../../components/QueryForm.vue'
 import { getEmployeePage, getEmployeeDetail } from '../../api/employee'
 import { getDeptTree } from '../../api/org'
 
@@ -111,9 +103,13 @@ const list = ref([])
 const total = ref(0)
 const loading = ref(false)
 const deptTree = ref([])
-const deptPath = ref(null)
-const hireRange = ref(null)
-const query = ref({ keyword: '', deptId: null, empStatus: '', pageNum: 1, pageSize: 10 })
+const query = ref({ keyword: undefined, deptPath: null, empStatus: undefined, hireRange: null, pageNum: 1, pageSize: 10 })
+const fields = ref([
+  { key: 'keyword', label: '关键字', type: 'input', placeholder: '姓名 / 工号 / 手机号' },
+  { key: 'deptPath', label: '所属部门', type: 'cascader', options: [], props: { label: 'deptName', value: 'id', checkStrictly: true } },
+  { key: 'empStatus', label: '在职状态', type: 'select', options: ['在职', '离职'], width: '120px' },
+  { key: 'hireRange', label: '入职日期', type: 'daterange' }
+])
 const drawer = ref(false)
 const detail = ref(null)
 
@@ -122,12 +118,13 @@ async function load(reset) {
   loading.value = true
   try {
     const params = {
-      ...query.value,
-      deptId: deptPath.value ? Number(deptPath.value[deptPath.value.length - 1]) : undefined,
+      pageNum: query.value.pageNum,
+      pageSize: query.value.pageSize,
+      deptId: query.value.deptPath ? Number(query.value.deptPath[query.value.deptPath.length - 1]) : undefined,
       empStatus: query.value.empStatus || undefined,
       keyword: query.value.keyword || undefined,
-      hireDateStart: hireRange.value?.[0],
-      hireDateEnd: hireRange.value?.[1]
+      hireDateStart: query.value.hireRange?.[0],
+      hireDateEnd: query.value.hireRange?.[1]
     }
     const data = await getEmployeePage(params)
     list.value = data.list
@@ -145,8 +142,8 @@ async function openDetail(row) {
 onMounted(async () => {
   load()
   deptTree.value = await getDeptTree()
-})
-</script>
+  fields.value[1].options = deptTree.value
+})</script>
 
 <style scoped>
 .toolbar { display: flex; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }

@@ -1,43 +1,45 @@
 <template>
-  <el-card shadow="never">
-    <div class="toolbar">
-      <el-radio-group v-model="docStatus" @change="load(1)">
-        <el-radio-button value="">全部</el-radio-button>
-        <el-radio-button v-for="s in ['待入职','已入职','未到岗','已取消']" :key="s" :value="s">{{ s }}</el-radio-button>
-      </el-radio-group>
-      <el-input v-model="keyword" placeholder="姓名" clearable style="width:160px" @change="load(1)" />
-      <el-button type="primary" @click="openCreate">新建入职单</el-button>
-    </div>
-    <el-table :data="list" border v-loading="loading">
-      <el-table-column prop="onboardNo" label="入职单号" width="135" />
-      <el-table-column prop="empName" label="姓名" width="90" />
-      <el-table-column prop="deptName" label="部门" width="110" />
-      <el-table-column prop="positionName" label="职位" min-width="150" />
-      <el-table-column prop="planDate" label="计划入职" width="100" />
-      <el-table-column prop="collectStatus" label="信息采集" width="90">
-        <template #default="{ row }">
-          <el-tag size="small" :type="row.collectStatus === '已提交' ? 'success' : 'info'">{{ row.collectStatus }}</el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column prop="materialStatus" label="材料" width="90">
-        <template #default="{ row }">
-          <el-tag size="small" :type="row.materialStatus === '已交齐' ? 'success' : 'warning'">{{ row.materialStatus }}</el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column prop="docStatus" label="状态" width="85">
-        <template #default="{ row }">
-          <el-tag size="small" :type="{ 待入职: 'primary', 已入职: 'success', 未到岗: 'danger', 已取消: 'info' }[row.docStatus]">{{ row.docStatus }}</el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column label="操作" width="180">
-        <template #default="{ row }">
-          <el-button v-if="row.docStatus === '待入职'" link type="success" @click="onConfirm(row)">确认入职</el-button>
-          <el-button v-if="row.docStatus === '待入职'" link type="danger" @click="onAbsent(row)">标记未到岗</el-button>
-        </template>
-      </el-table-column>
-    </el-table>
-    <el-pagination style="margin-top:12px;justify-content:flex-end" layout="total, prev, pager, next"
-                   :total="total" v-model:current-page="pageNum" :page-size="10" @current-change="load()" />
+  <div>
+    <QueryForm v-model="query" :fields="fields" @search="load(1)" @reset="load(1)">
+      <template #actions>
+        <el-button type="primary" @click="openCreate">新建入职单</el-button>
+      </template>
+    </QueryForm>
+
+    <el-card shadow="never">
+      <el-table :data="list" border v-loading="loading">
+        <el-table-column prop="onboardNo" label="入职单号" width="135" />
+        <el-table-column prop="empName" label="姓名" width="90" />
+        <el-table-column prop="deptName" label="部门" width="110" />
+        <el-table-column prop="positionName" label="职位" min-width="150" />
+        <el-table-column prop="planDate" label="计划入职" width="100" />
+        <el-table-column prop="collectStatus" label="信息采集" width="90">
+          <template #default="{ row }">
+            <el-tag size="small" :type="row.collectStatus === '已提交' ? 'success' : 'info'">{{ row.collectStatus }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column prop="materialStatus" label="材料" width="90">
+          <template #default="{ row }">
+            <el-tag size="small" :type="row.materialStatus === '已交齐' ? 'success' : 'warning'">{{ row.materialStatus }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column prop="docStatus" label="状态" width="85">
+          <template #default="{ row }">
+            <el-tag size="small" :type="{ 待入职: 'primary', 已入职: 'success', 未到岗: 'danger', 已取消: 'info' }[row.docStatus]">{{ row.docStatus }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="180" fixed="right">
+          <template #default="{ row }">
+            <el-button v-if="row.docStatus === '待入职'" link type="success" @click="onConfirm(row)">确认入职</el-button>
+            <el-button v-if="row.docStatus === '待入职'" link type="danger" @click="onAbsent(row)">标记未到岗</el-button>
+          </template>
+        </el-table-column>
+        <template #empty><el-empty description="暂无入职单" /></template>
+      </el-table>
+      <el-pagination style="margin-top:12px;justify-content:flex-end" layout="total, sizes, prev, pager, next"
+                     :total="total" v-model:current-page="pageNum" v-model:page-size="pageSize"
+                     :page-sizes="[10, 20, 50]" @current-change="load()" @size-change="load(1)" />
+    </el-card>
 
     <el-dialog v-model="dialog" title="新建入职单" width="520px">
       <el-form :model="form" label-width="90px">
@@ -67,21 +69,27 @@
         <el-button type="primary" @click="onCreate">创建</el-button>
       </template>
     </el-dialog>
-  </el-card>
+  </div>
 </template>
 
 <script setup>
 import { ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import QueryForm from '../../components/QueryForm.vue'
 import { getOnboardingPage, createOnboarding, confirmOnboarding, absentOnboarding } from '../../api/flow'
 import { getDeptTree } from '../../api/org'
 
 const list = ref([])
 const total = ref(0)
 const loading = ref(false)
-const docStatus = ref('')
-const keyword = ref('')
 const pageNum = ref(1)
+const pageSize = ref(10)
+const query = ref({ keyword: undefined, docStatus: undefined, planRange: null })
+const fields = [
+  { key: 'keyword', label: '姓名', type: 'input', placeholder: '姓名', width: '140px' },
+  { key: 'docStatus', label: '单据状态', type: 'select', options: ['待入职', '已入职', '未到岗', '已取消'] },
+  { key: 'planRange', label: '计划入职', type: 'daterange' }
+]
 const dialog = ref(false)
 const form = ref({})
 const deptTree = ref([])
@@ -91,7 +99,11 @@ async function load(reset) {
   if (reset) pageNum.value = 1
   loading.value = true
   try {
-    const d = await getOnboardingPage({ docStatus: docStatus.value || undefined, keyword: keyword.value || undefined, pageNum: pageNum.value, pageSize: 10 })
+    const d = await getOnboardingPage({
+      docStatus: query.value.docStatus || undefined,
+      keyword: query.value.keyword || undefined,
+      pageNum: pageNum.value, pageSize: pageSize.value
+    })
     list.value = d.list; total.value = d.total
   } finally { loading.value = false }
 }
@@ -137,7 +149,3 @@ async function onAbsent(row) {
 
 onMounted(load)
 </script>
-
-<style scoped>
-.toolbar { display: flex; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
-</style>

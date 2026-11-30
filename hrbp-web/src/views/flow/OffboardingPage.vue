@@ -1,40 +1,43 @@
 <template>
-  <el-card shadow="never">
-    <div class="toolbar">
-      <el-radio-group v-model="docStatus" @change="load(1)">
-        <el-radio-button value="">全部</el-radio-button>
-        <el-radio-button v-for="s in ['草稿','待审批','待离职','待确认','已离职','已撤销']" :key="s" :value="s">{{ s }}</el-radio-button>
-      </el-radio-group>
-      <el-button type="primary" @click="openCreate">发起离职</el-button>
-    </div>
-    <el-table :data="list" border v-loading="loading">
-      <el-table-column prop="offNo" label="离职单号" width="135" />
-      <el-table-column prop="empName" label="姓名" width="90" />
-      <el-table-column prop="positionName" label="职位" min-width="140" />
-      <el-table-column prop="offType" label="离职类型" width="110" />
-      <el-table-column prop="lastWorkDate" label="最后工作日" width="105" />
-      <el-table-column prop="handoverStatus" label="交接" width="90">
-        <template #default="{ row }">
-          <el-tag size="small" :type="row.handoverStatus === '已完成' ? 'success' : 'warning'">{{ row.handoverStatus }}</el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column prop="docStatus" label="状态" width="85">
-        <template #default="{ row }">
-          <el-tag size="small" :type="{ 草稿: 'info', 待审批: 'warning', 待离职: 'primary', 待确认: 'primary', 已离职: 'success', 已撤销: 'info' }[row.docStatus]">{{ row.docStatus }}</el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column label="操作" width="220">
-        <template #default="{ row }">
-          <el-button v-if="row.docStatus === '草稿'" link type="primary" @click="onSubmit(row)">提交</el-button>
-          <el-button v-if="row.docStatus === '待审批'" link type="success" @click="onApprove(row, true)">通过</el-button>
-          <el-button v-if="row.docStatus === '待审批'" link type="danger" @click="onApprove(row, false)">撤销</el-button>
-          <el-button v-if="['待离职','待确认'].includes(row.docStatus) && row.handoverStatus !== '已完成'" link type="primary" @click="onHandover(row)">交接完成</el-button>
-          <el-button v-if="['待离职','待确认'].includes(row.docStatus)" link type="success" @click="onConfirm(row)">确认离职</el-button>
-        </template>
-      </el-table-column>
-    </el-table>
-    <el-pagination style="margin-top:12px;justify-content:flex-end" layout="total, prev, pager, next"
-                   :total="total" v-model:current-page="pageNum" :page-size="10" @current-change="load()" />
+  <div>
+    <QueryForm v-model="query" :fields="fields" @search="load(1)" @reset="load(1)">
+      <template #actions>
+        <el-button type="primary" @click="openCreate">发起离职</el-button>
+      </template>
+    </QueryForm>
+
+    <el-card shadow="never">
+      <el-table :data="list" border v-loading="loading">
+        <el-table-column prop="offNo" label="离职单号" width="135" />
+        <el-table-column prop="empName" label="姓名" width="90" />
+        <el-table-column prop="positionName" label="职位" min-width="140" />
+        <el-table-column prop="offType" label="离职类型" width="110" />
+        <el-table-column prop="lastWorkDate" label="最后工作日" width="105" />
+        <el-table-column prop="handoverStatus" label="交接" width="90">
+          <template #default="{ row }">
+            <el-tag size="small" :type="row.handoverStatus === '已完成' ? 'success' : 'warning'">{{ row.handoverStatus }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column prop="docStatus" label="状态" width="85">
+          <template #default="{ row }">
+            <el-tag size="small" :type="{ 草稿: 'info', 待审批: 'warning', 待离职: 'primary', 待确认: 'primary', 已离职: 'success', 已撤销: 'info' }[row.docStatus]">{{ row.docStatus }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="220" fixed="right">
+          <template #default="{ row }">
+            <el-button v-if="row.docStatus === '草稿'" link type="primary" @click="onSubmit(row)">提交</el-button>
+            <el-button v-if="row.docStatus === '待审批'" link type="success" @click="onApprove(row, true)">通过</el-button>
+            <el-button v-if="row.docStatus === '待审批'" link type="danger" @click="onApprove(row, false)">撤销</el-button>
+            <el-button v-if="['待离职','待确认'].includes(row.docStatus) && row.handoverStatus !== '已完成'" link type="primary" @click="onHandover(row)">交接完成</el-button>
+            <el-button v-if="['待离职','待确认'].includes(row.docStatus)" link type="success" @click="onConfirm(row)">确认离职</el-button>
+          </template>
+        </el-table-column>
+        <template #empty><el-empty description="暂无离职单" /></template>
+      </el-table>
+      <el-pagination style="margin-top:12px;justify-content:flex-end" layout="total, sizes, prev, pager, next"
+                     :total="total" v-model:current-page="pageNum" v-model:page-size="pageSize"
+                     :page-sizes="[10, 20, 50]" @current-change="load()" @size-change="load(1)" />
+    </el-card>
 
     <el-dialog v-model="dialog" title="发起离职" width="480px">
       <el-form :model="form" label-width="90px">
@@ -58,20 +61,26 @@
         <el-button type="primary" @click="onCreate">创建（草稿）</el-button>
       </template>
     </el-dialog>
-  </el-card>
+  </div>
 </template>
 
 <script setup>
 import { ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import QueryForm from '../../components/QueryForm.vue'
 import { getOffboardingPage, createOffboarding, submitOffboarding, approveOffboarding, updateHandover, confirmOffboarding } from '../../api/flow'
 import { getAllEmployees } from '../../api/employee'
 
 const list = ref([])
 const total = ref(0)
 const loading = ref(false)
-const docStatus = ref('')
 const pageNum = ref(1)
+const pageSize = ref(10)
+const query = ref({ keyword: undefined, docStatus: undefined })
+const fields = [
+  { key: 'keyword', label: '姓名', type: 'input', width: '140px' },
+  { key: 'docStatus', label: '单据状态', type: 'select', options: ['草稿', '待审批', '待离职', '待确认', '已离职', '已撤销'] }
+]
 const dialog = ref(false)
 const form = ref({})
 const employees = ref([])
@@ -80,7 +89,7 @@ async function load(reset) {
   if (reset) pageNum.value = 1
   loading.value = true
   try {
-    const d = await getOffboardingPage({ docStatus: docStatus.value || undefined, pageNum: pageNum.value, pageSize: 10 })
+    const d = await getOffboardingPage({ docStatus: query.value.docStatus || undefined, pageNum: pageNum.value, pageSize: pageSize.value })
     list.value = d.list; total.value = d.total
   } finally { loading.value = false }
 }
@@ -111,7 +120,3 @@ async function onConfirm(row) {
 
 onMounted(load)
 </script>
-
-<style scoped>
-.toolbar { display: flex; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
-</style>

@@ -12,12 +12,11 @@
       <el-tabs v-model="tab">
         <!-- ========== 职位 ========== -->
         <el-tab-pane label="职位" name="job">
-          <div class="toolbar">
-            <el-select v-model="jobStatus" placeholder="状态" clearable style="width:120px" @change="loadJobs">
-              <el-option v-for="s in ['在招','暂停','已关闭']" :key="s" :label="s" :value="s" />
-            </el-select>
-            <el-button type="primary" @click="openJobCreate">发布职位</el-button>
-          </div>
+          <QueryForm v-model="jobQuery" :fields="jobFields" @search="loadJobs" @reset="loadJobs">
+            <template #actions>
+              <el-button type="primary" @click="openJobCreate">发布职位</el-button>
+            </template>
+          </QueryForm>
           <el-table :data="jobs" border>
             <el-table-column prop="jobNo" label="职位编号" width="100" />
             <el-table-column prop="positionName" label="职位名称" min-width="160" />
@@ -41,10 +40,11 @@
 
         <!-- ========== 应聘者 ========== -->
         <el-tab-pane label="应聘者" name="candidate">
-          <div class="toolbar">
-            <el-input v-model="candKeyword" placeholder="姓名 / 手机号 / 公司" clearable style="width:200px" @change="loadCandidates(1)" />
-            <el-button type="primary" @click="openCandCreate">新增应聘者</el-button>
-          </div>
+          <QueryForm v-model="candQuery" :fields="candFields" @search="loadCandidates(1)" @reset="loadCandidates(1)">
+            <template #actions>
+              <el-button type="primary" @click="openCandCreate">新增应聘者</el-button>
+            </template>
+          </QueryForm>
           <el-table :data="candidates" border>
             <el-table-column prop="name" label="姓名" width="90" />
             <el-table-column prop="gender" label="性别" width="60" />
@@ -73,15 +73,11 @@
 
         <!-- ========== 台账（投递） ========== -->
         <el-tab-pane label="投递台账" name="application">
-          <div class="toolbar">
-            <el-select v-model="appQuery.jobId" placeholder="职位" clearable style="width:200px" @change="loadApplications(1)">
-              <el-option v-for="j in jobs" :key="j.id" :label="`${j.jobNo} ${j.positionName}`" :value="Number(j.id)" />
-            </el-select>
-            <el-select v-model="appQuery.applyStatus" placeholder="投递状态" clearable style="width:130px" @change="loadApplications(1)">
-              <el-option v-for="s in ['待筛选','已筛选','初试','复试','终试','Offer','待入职','已入职','已淘汰','已放弃']" :key="s" :label="s" :value="s" />
-            </el-select>
-            <el-button type="primary" @click="openApplyCreate">新建投递</el-button>
-          </div>
+          <QueryForm v-model="appQuery" :fields="appFields" @search="loadApplications(1)" @reset="loadApplications(1)">
+            <template #actions>
+              <el-button type="primary" @click="openApplyCreate">新建投递</el-button>
+            </template>
+          </QueryForm>
           <el-table :data="applications" border>
             <el-table-column prop="candidateName" label="候选人" width="90" />
             <el-table-column prop="positionName" label="职位" min-width="140" />
@@ -302,6 +298,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { getProcessStats, getJobs, createJob, changeJobStatus, getCandidates, saveCandidate, lockCandidate,
          getApplications, createApplication, changeApplyStatus, getInterviews, createInterview, submitConclusion,
          getOffers, createOffer, offerAction, getDemandPage } from '../../api/recruit'
+import QueryForm from '../../components/QueryForm.vue'
 
 const tab = ref('job')
 const stats = ref({})
@@ -316,13 +313,14 @@ const statCards = computed(() => [
 
 // 职位
 const jobs = ref([])
-const jobStatus = ref('')
+const jobQuery = ref({ jobStatus: undefined })
+const jobFields = ref([{ key: 'jobStatus', label: '状态', type: 'select', options: ['在招','暂停','已关闭'], width: '120px' }])
 const jobDialog = ref(false)
 const jobForm = ref({})
 const recruitingDemands = ref([])
 
 async function loadJobs() {
-  jobs.value = await getJobs({ jobStatus: jobStatus.value || undefined })
+  jobs.value = await getJobs({ jobStatus: jobQuery.value.jobStatus || undefined })
 }
 async function openJobCreate() {
   const d = await getDemandPage({ demandStatus: '招聘中', pageSize: 100 })
@@ -350,13 +348,14 @@ async function onJobStatus(row, status) {
 const candidates = ref([])
 const candTotal = ref(0)
 const candPage = ref(1)
-const candKeyword = ref('')
+const candQuery = ref({ keyword: undefined })
+const candFields = [{ key: 'keyword', label: '关键字', type: 'input', placeholder: '姓名 / 手机号 / 公司' }]
 const candDialog = ref(false)
 const candForm = ref({})
 
 async function loadCandidates(reset) {
   if (reset) candPage.value = 1
-  const d = await getCandidates({ keyword: candKeyword.value || undefined, pageNum: candPage.value, pageSize: 10 })
+  const d = await getCandidates({ keyword: candQuery.value.keyword || undefined, pageNum: candPage.value, pageSize: 10 })
   candidates.value = d.list
   candTotal.value = d.total
 }
@@ -379,7 +378,11 @@ async function onLock(row, lock) {
 // 投递
 const applications = ref([])
 const appTotal = ref(0)
-const appQuery = ref({ jobId: null, applyStatus: '', pageNum: 1 })
+const appQuery = ref({ jobId: undefined, applyStatus: undefined, pageNum: 1 })
+const appFields = ref([
+  { key: 'jobId', label: '职位', type: 'select', options: [], width: '200px' },
+  { key: 'applyStatus', label: '投递状态', type: 'select', options: ['待筛选','已筛选','初试','复试','终试','Offer','待入职','已入职','已淘汰','已放弃'], width: '130px' }
+])
 const applyDialog = ref(false)
 const applyForm = ref({})
 
@@ -498,8 +501,9 @@ async function loadStats() {
   stats.value = await getProcessStats()
 }
 
-onMounted(() => {
-  loadStats(); loadJobs(); loadCandidates(); loadApplications(); loadInterviews(); loadOffers()
+onMounted(async () => {
+  loadStats(); await loadJobs(); loadCandidates(); loadApplications(); loadInterviews(); loadOffers()
+  appFields.value[0].options = jobs.value.map(j => ({ label: `${j.jobNo} ${j.positionName}`, value: Number(j.id) }))
 })
 </script>
 

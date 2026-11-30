@@ -1,17 +1,9 @@
 <template>
   <el-card shadow="never">
-    <div class="toolbar">
-      <el-select v-model="empId" placeholder="选择员工查看时间线" clearable filterable style="width:220px" @change="onEmpChange">
-        <el-option v-for="e in employees" :key="e.id" :label="`${e.empName}（${e.empNo}）`" :value="Number(e.id)" />
-      </el-select>
-      <el-select v-model="eventType" placeholder="事件类型" clearable style="width:140px" @change="load(1)">
-        <el-option v-for="t in ['入职','转正','转正延期','转正未通过','调岗','晋升','降职','绩效','离职','合同签订','合同续签','合同解除']" :key="t" :label="t" :value="t" />
-      </el-select>
-      <el-input v-model="keyword" placeholder="姓名 / 标题" clearable style="width:180px" @change="load(1)" />
-    </div>
+    <QueryForm v-model="query" :fields="fields" @search="onQuerySearch" @reset="onQuerySearch" />
 
     <el-row :gutter="16">
-      <el-col :span="empId ? 10 : 24">
+      <el-col :span="query.empId ? 10 : 24">
         <el-table :data="list" border v-loading="loading" highlight-current-row @row-click="row => onEmpChange(row.empId)">
           <el-table-column prop="eventDate" label="日期" width="100" />
           <el-table-column prop="empName" label="姓名" width="80" />
@@ -31,7 +23,7 @@
         <el-pagination style="margin-top:12px;justify-content:flex-end" layout="total, prev, pager, next"
                        :total="total" v-model:current-page="pageNum" :page-size="20" @current-change="load()" />
       </el-col>
-      <el-col :span="14" v-if="empId">
+      <el-col :span="14" v-if="query.empId">
         <el-card shadow="never">
           <template #header>成长时间线</template>
           <el-timeline v-if="timeline.length">
@@ -53,14 +45,18 @@
 import { ref, onMounted } from 'vue'
 import { getGrowthPage, getGrowthTimeline } from '../../api/flow'
 import { getAllEmployees } from '../../api/employee'
+import QueryForm from '../../components/QueryForm.vue'
 
 const list = ref([])
 const total = ref(0)
 const loading = ref(false)
-const empId = ref(null)
-const eventType = ref('')
-const keyword = ref('')
+const query = ref({ empId: undefined, eventType: undefined, keyword: undefined })
 const pageNum = ref(1)
+const fields = [
+  { key: 'keyword', label: '关键字', type: 'input', placeholder: '姓名 / 标题', width: '160px' },
+  { key: 'eventType', label: '事件类型', type: 'select', options: ['入职','转正','转正延期','转正未通过','调岗','晋升','降职','绩效','离职','合同签订','合同续签','合同解除'], width: '140px' },
+  { key: 'empId', label: '员工时间线', type: 'employee' }
+]
 const employees = ref([])
 const timeline = ref([])
 
@@ -80,14 +76,19 @@ async function load(reset) {
   if (reset) pageNum.value = 1
   loading.value = true
   try {
-    const d = await getGrowthPage({ empId: empId.value || undefined, eventType: eventType.value || undefined, keyword: keyword.value || undefined, pageNum: pageNum.value, pageSize: 20 })
+    const d = await getGrowthPage({ empId: query.value.empId || undefined, eventType: query.value.eventType || undefined, keyword: query.value.keyword || undefined, pageNum: pageNum.value, pageSize: 20 })
     list.value = d.list; total.value = d.total
   } finally { loading.value = false }
 }
 
 async function onEmpChange(id) {
-  empId.value = id ? Number(id) : null
-  timeline.value = empId.value ? await getGrowthTimeline(empId.value) : []
+  query.value.empId = id ? Number(id) : null
+  timeline.value = query.value.empId ? await getGrowthTimeline(query.value.empId) : []
+  load(1)
+}
+
+async function onQuerySearch() {
+  timeline.value = query.value.empId ? await getGrowthTimeline(query.value.empId) : []
   load(1)
 }
 

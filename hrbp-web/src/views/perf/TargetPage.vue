@@ -1,19 +1,15 @@
 <template>
   <el-card shadow="never">
-    <div class="toolbar">
-      <el-select v-model="periodId" style="width:160px" @change="load">
-        <el-option v-for="p in periods" :key="p.id" :label="`${p.periodName}（${p.stage}）`" :value="Number(p.id)" />
-      </el-select>
-      <el-select v-model="empId" placeholder="员工" filterable style="width:200px" @change="load">
-        <el-option v-for="e in employees" :key="e.id" :label="e.empName" :value="Number(e.id)" />
-      </el-select>
-      <el-button type="primary" @click="openEdit">编辑目标</el-button>
-      <el-button type="success" @click="onSubmit" :disabled="!targets.length">提交</el-button>
-      <el-button type="warning" @click="onConfirm(true)" :disabled="!targets.length">确认生效</el-button>
-      <span :style="{ marginLeft: 'auto', fontWeight: 600, color: weightTotal === 100 ? '#67c23a' : '#f56c6c' }">
-        权重合计 {{ weightTotal }}%
-      </span>
-    </div>
+    <QueryForm v-model="query" :fields="fields" @search="load" @reset="load">
+      <template #actions>
+        <el-button type="primary" @click="openEdit">编辑目标</el-button>
+        <el-button type="success" @click="onSubmit" :disabled="!targets.length">提交</el-button>
+        <el-button type="warning" @click="onConfirm(true)" :disabled="!targets.length">确认生效</el-button>
+        <span :style="{ marginLeft: '8px', fontWeight: 600, color: weightTotal === 100 ? '#67c23a' : '#f56c6c' }">
+          权重合计 {{ weightTotal }}%
+        </span>
+      </template>
+    </QueryForm>
     <el-table :data="targets" border v-loading="loading">
       <el-table-column prop="title" label="目标标题" min-width="180" />
       <el-table-column prop="metricDesc" label="指标描述" min-width="200" show-overflow-tooltip />
@@ -53,11 +49,17 @@ import { ref, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { getPeriods, getTargets, saveTargets, submitTargets, confirmTargets } from '../../api/perf'
 import { getAllEmployees } from '../../api/employee'
+import QueryForm from '../../components/QueryForm.vue'
 
 const periods = ref([])
-const periodId = ref(null)
 const employees = ref([])
-const empId = ref(null)
+const query = ref({ periodId: undefined, empId: undefined })
+const fields = ref([
+  { key: 'periodId', label: '考核周期', type: 'select', options: [], width: '170px' },
+  { key: 'empId', label: '员工', type: 'employee' }
+])
+const periodId = computed({ get: () => query.value.periodId, set: v => query.value.periodId = v })
+const empId = computed({ get: () => query.value.empId, set: v => query.value.empId = v })
 const targets = ref([])
 const loading = ref(false)
 const dialog = ref(false)
@@ -104,8 +106,8 @@ async function onConfirm(confirm) {
 
 onMounted(async () => {
   periods.value = await getPeriods()
-  if (periods.value.length) periodId.value = Number(periods.value[0].id)
-  employees.value = await getAllEmployees()
+  fields.value[0].options = periods.value.map(p => ({ label: `${p.periodName}（${p.stage}）`, value: Number(p.id) }))
+  if (periods.value.length) query.value.periodId = Number(periods.value[0].id)
   load()
 })
 </script>

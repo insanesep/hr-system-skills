@@ -12,19 +12,11 @@
         <el-tab-pane label="正式需求" name="normal" />
         <el-tab-pane label="外包需求" name="outsource" />
       </el-tabs>
-      <div class="toolbar">
-        <el-input v-model="query.keyword" placeholder="需求编号 / 职位" clearable style="width:180px" @change="load(1)" />
-        <el-select v-model="query.demandStatus" placeholder="需求状态" clearable style="width:120px" @change="load(1)">
-          <el-option v-for="s in ['草稿','待审批','招聘中','已完成','已关闭']" :key="s" :label="s" :value="s" />
-        </el-select>
-        <el-select v-model="query.jobCategory" placeholder="岗位类别" clearable style="width:120px" @change="load(1)">
-          <el-option v-for="s in ['关键','S1','S2','A']" :key="s" :label="s" :value="s" />
-        </el-select>
-        <el-select v-model="query.quarter" placeholder="招聘季度" clearable style="width:120px" @change="load(1)">
-          <el-option v-for="q in ['2025Q4','2026Q1','2026Q2','2026Q3','2026Q4']" :key="q" :label="q" :value="q" />
-        </el-select>
-        <el-button type="primary" @click="openCreate">新建需求</el-button>
-      </div>
+      <QueryForm v-model="query" :fields="fields" @search="load(1)" @reset="load(1)">
+        <template #actions>
+          <el-button type="primary" @click="openCreate">新建需求</el-button>
+        </template>
+      </QueryForm>
 
       <el-table :data="list" border v-loading="loading" @row-click="openDetail" style="cursor:pointer">
         <el-table-column prop="demandNo" label="需求编号" width="125" />
@@ -180,13 +172,21 @@ import { ref, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getDemandPage, getDemandStats, getDemandDetail, createDemand, submitDemand, approveDemand, closeDemand, grantDemand, revokeGrant } from '../../api/recruit'
 import { getEstPage } from '../../api/est'
+import QueryForm from '../../components/QueryForm.vue'
+
+const fields = [
+  { key: 'keyword', label: '关键字', type: 'input', placeholder: '需求编号 / 职位', width: '170px' },
+  { key: 'demandStatus', label: '需求状态', type: 'select', options: ['草稿', '待审批', '招聘中', '已完成', '已关闭'], width: '130px' },
+  { key: 'jobCategory', label: '岗位类别', type: 'select', options: ['关键', 'S1', 'S2', 'A'], width: '110px' },
+  { key: 'quarter', label: '招聘季度', type: 'select', options: ['2025Q4', '2026Q1', '2026Q2', '2026Q3', '2026Q4'], width: '120px' }
+]
 
 const tab = ref('normal')
 const list = ref([])
 const total = ref(0)
 const loading = ref(false)
 const stats = ref({})
-const query = ref({ keyword: '', demandStatus: '', jobCategory: '', quarter: '', pageNum: 1, pageSize: 10 })
+const query = ref({ keyword: undefined, demandStatus: undefined, jobCategory: undefined, quarter: undefined, pageNum: 1, pageSize: 10 })
 
 const statCards = computed(() => [
   { label: '在招需求', value: stats.value.recruiting ?? '—', color: '#409eff' },

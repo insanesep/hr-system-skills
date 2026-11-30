@@ -1,14 +1,12 @@
 <template>
   <el-card shadow="never">
-    <div class="toolbar">
-      <el-select v-model="periodId" style="width:160px" @change="load(1)">
-        <el-option v-for="p in periods" :key="p.id" :label="`${p.periodName}（${p.stage}）`" :value="Number(p.id)" />
-      </el-select>
-      <el-select v-model="status" placeholder="状态" clearable style="width:130px" @change="load(1)">
-        <el-option v-for="s in ['未开始','自评中','待上级评价','待通晒','已校准','已生效']" :key="s" :label="s" :value="s" />
-      </el-select>
-      <el-input v-model="keyword" placeholder="姓名" clearable style="width:150px" @change="load(1)" />
-    </div>
+    <QueryForm v-model="query" :fields="fields" @search="load(1)" @reset="load(1)">
+      <template #actions>
+        <el-select v-model="periodId" style="width:170px" @change="load(1)">
+          <el-option v-for="p in periods" :key="p.id" :label="`${p.periodName}（${p.stage}）`" :value="Number(p.id)" />
+        </el-select>
+      </template>
+    </QueryForm>
     <el-table :data="list" border v-loading="loading">
       <el-table-column prop="empName" label="姓名" width="90" />
       <el-table-column prop="deptName" label="部门" width="120" />
@@ -69,12 +67,16 @@
 import { ref, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { getPeriods, getReviews, getReviewItems, submitSelf, submitManager, getGradeConfigs } from '../../api/perf'
+import QueryForm from '../../components/QueryForm.vue'
 
 const periods = ref([])
 const periodId = ref(null)
-const status = ref('')
-const keyword = ref('')
+const query = ref({ status: undefined, keyword: undefined })
 const pageNum = ref(1)
+const fields = [
+  { key: 'keyword', label: '姓名', type: 'input', width: '140px' },
+  { key: 'status', label: '状态', type: 'select', options: ['未开始','自评中','待上级评价','待通晒','已校准','已生效'], width: '140px' }
+]
 const total = ref(0)
 const list = ref([])
 const loading = ref(false)
@@ -98,7 +100,7 @@ async function load(reset) {
   if (reset) pageNum.value = 1
   loading.value = true
   try {
-    const d = await getReviews({ periodId: periodId.value || undefined, status: status.value || undefined, keyword: keyword.value || undefined, pageNum: pageNum.value, pageSize: 10 })
+    const d = await getReviews({ periodId: periodId.value || undefined, status: query.value.status || undefined, keyword: query.value.keyword || undefined, pageNum: pageNum.value, pageSize: 10 })
     list.value = d.list; total.value = d.total
   } finally { loading.value = false }
 }

@@ -3,13 +3,11 @@
     <el-tabs v-model="tab">
       <!-- 日考勤 -->
       <el-tab-pane label="日考勤" name="daily">
-        <div class="toolbar">
-          <el-date-picker v-model="dailyQuery.attDate" value-format="YYYY-MM-DD" placeholder="日期" style="width:150px" @change="loadDaily(1)" />
-          <el-select v-model="dailyQuery.dayStatus" placeholder="状态" clearable style="width:120px" @change="loadDaily(1)">
-            <el-option v-for="s in ['正常','迟到','早退','缺卡','旷工','请假','加班','出差']" :key="s" :label="s" :value="s" />
-          </el-select>
-          <el-button type="primary" @click="openPunch">补录打卡</el-button>
-        </div>
+        <QueryForm v-model="dailyQuery" :fields="dailyFields" @search="loadDaily(1)" @reset="loadDaily(1)">
+          <template #actions>
+            <el-button type="primary" @click="openPunch">补录打卡</el-button>
+          </template>
+        </QueryForm>
         <el-table :data="dailyList" border v-loading="loading">
           <el-table-column prop="empName" label="姓名" width="90" />
           <el-table-column prop="attDate" label="日期" width="110" />
@@ -29,12 +27,7 @@
 
       <!-- 月考勤 -->
       <el-tab-pane label="月考勤" name="monthly">
-        <div class="toolbar">
-          <el-date-picker v-model="monthQuery.month" type="month" value-format="YYYY-MM" placeholder="月份" style="width:130px" @change="loadMonth(1)" />
-          <el-select v-model="monthQuery.status" placeholder="状态" clearable style="width:120px" @change="loadMonth(1)">
-            <el-option v-for="s in ['待确认','已确认','已锁定']" :key="s" :label="s" :value="s" />
-          </el-select>
-        </div>
+        <QueryForm v-model="monthQuery" :fields="monthFields" @search="loadMonth(1)" @reset="loadMonth(1)" />
         <el-table :data="monthList" border>
           <el-table-column prop="empName" label="姓名" width="90" />
           <el-table-column prop="month" label="月份" width="90" />
@@ -62,13 +55,11 @@
 
       <!-- 假勤审批 -->
       <el-tab-pane label="假勤审批" name="leave">
-        <div class="toolbar">
-          <el-radio-group v-model="leaveQuery.approveStatus" @change="loadLeave(1)">
-            <el-radio-button value="">全部</el-radio-button>
-            <el-radio-button v-for="s in ['待审批','已通过','已驳回']" :key="s" :value="s">{{ s }}</el-radio-button>
-          </el-radio-group>
-          <el-button type="primary" @click="openLeave">新建申请</el-button>
-        </div>
+        <QueryForm v-model="leaveQuery" :fields="leaveFields" @search="loadLeave(1)" @reset="loadLeave(1)">
+          <template #actions>
+            <el-button type="primary" @click="openLeave">新建申请</el-button>
+          </template>
+        </QueryForm>
         <el-table :data="leaveList" border>
           <el-table-column prop="leaveNo" label="单号" width="130" />
           <el-table-column prop="empName" label="姓名" width="80" />
@@ -152,17 +143,29 @@ import { ref, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { getAttRecordPage, punch, getLeavePage, createLeave, approveLeave, getMonthPage, changeMonthStatus } from '../../api/att'
 import { getAllEmployees } from '../../api/employee'
+import QueryForm from '../../components/QueryForm.vue'
 
 const tab = ref('daily')
 const loading = ref(false)
 const employees = ref([])
 
 const dailyList = ref([]); const dailyTotal = ref(0)
-const dailyQuery = ref({ attDate: '', dayStatus: '', pageNum: 1 })
+const dailyQuery = ref({ attDate: undefined, dayStatus: undefined, pageNum: 1 })
+const dailyFields = [
+  { key: 'attDate', label: '日期', type: 'date' },
+  { key: 'dayStatus', label: '状态', type: 'select', options: ['正常','迟到','早退','缺卡','旷工','请假','加班','出差'], width: '120px' }
+]
 const monthList = ref([]); const monthTotal = ref(0)
-const monthQuery = ref({ month: '', status: '', pageNum: 1 })
+const monthQuery = ref({ month: undefined, status: undefined, pageNum: 1 })
+const monthFields = [
+  { key: 'month', label: '月份', type: 'input', placeholder: 'YYYY-MM', width: '120px' },
+  { key: 'status', label: '状态', type: 'select', options: ['待确认','已确认','已锁定'], width: '120px' }
+]
 const leaveList = ref([]); const leaveTotal = ref(0)
 const leaveQuery = ref({ approveStatus: '待审批', pageNum: 1 })
+const leaveFields = [
+  { key: 'approveStatus', label: '审批状态', type: 'select', options: ['待审批','已通过','已驳回'], width: '130px' }
+]
 
 function fmt(t) { return t ? t.replace('T', ' ').slice(0, 16) : '' }
 

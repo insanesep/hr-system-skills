@@ -1,14 +1,10 @@
 <template>
   <el-card shadow="never">
-    <div class="toolbar">
-      <el-select v-model="empId" placeholder="员工" clearable filterable style="width:180px" @change="load(1)">
-        <el-option v-for="e in employees" :key="e.id" :label="e.empName" :value="Number(e.id)" />
-      </el-select>
-      <el-select v-model="recordType" placeholder="记录类型" clearable style="width:140px" @change="load(1)">
-        <el-option v-for="t in ['关键信息','访谈沟通','述职','会议观察','人才盘点']" :key="t" :label="t" :value="t" />
-      </el-select>
-      <el-button type="primary" @click="openCreate">新增记录</el-button>
-    </div>
+    <QueryForm v-model="query" :fields="fields" @search="load(1)" @reset="load(1)">
+      <template #actions>
+        <el-button type="primary" @click="openCreate">新增记录</el-button>
+      </template>
+    </QueryForm>
     <el-table :data="list" border v-loading="loading">
       <el-table-column prop="recordNo" label="记录编号" width="135" />
       <el-table-column prop="empName" label="姓名" width="80" />
@@ -80,6 +76,7 @@ import { ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import request from '../../api/request'
 import { getAllEmployees } from '../../api/employee'
+import QueryForm from '../../components/QueryForm.vue'
 
 const getRecordPage = params => request.get('/talent/record/page', { params })
 const createRecord = data => request.post('/talent/record', data)
@@ -90,9 +87,12 @@ const getHistory = recordNo => request.get(`/talent/record/history/${recordNo}`)
 const list = ref([])
 const total = ref(0)
 const loading = ref(false)
-const empId = ref(null)
-const recordType = ref('')
+const query = ref({ empId: undefined, recordType: undefined })
 const pageNum = ref(1)
+const fields = [
+  { key: 'empId', label: '员工', type: 'employee' },
+  { key: 'recordType', label: '记录类型', type: 'select', options: ['关键信息','访谈沟通','述职','会议观察','人才盘点'], width: '140px' }
+]
 const employees = ref([])
 const dialog = ref(false)
 const editRow = ref(null)
@@ -105,7 +105,7 @@ async function load(reset) {
   if (reset) pageNum.value = 1
   loading.value = true
   try {
-    const d = await getRecordPage({ empId: empId.value || undefined, recordType: recordType.value || undefined, pageNum: pageNum.value, pageSize: 10 })
+    const d = await getRecordPage({ empId: query.value.empId || undefined, recordType: query.value.recordType || undefined, pageNum: pageNum.value, pageSize: 10 })
     list.value = d.list; total.value = d.total
   } finally { loading.value = false }
 }
