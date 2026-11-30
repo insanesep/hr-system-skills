@@ -174,6 +174,7 @@ async function load(reset) {
   if (reset) pageNum.value = 1
   loading.value = true
   try {
+    const d = await getOffboardingPage({ docStatus: query.value.docStatus || undefined, keyword: query.value.keyword || undefined, pageNum: pageNum.value, pageSize: pageSize.value })
     list.value = d.list; total.value = d.total
   } finally { loading.value = false }
 }

@@ -231,6 +231,10 @@ public class TalentFlowService {
     }
 
     public List<RegEvalItem> evalItems(Long regId) {
+        // 存量单据无评估项时自动补齐默认 4 项（读路径补齐，避免提交时回滚）
+        if (evalItemMapper.selectCount(new LambdaQueryWrapper<RegEvalItem>().eq(RegEvalItem::getRegId, regId)) == 0) {
+            createDefaultEvalItems(regId);
+        }
         return evalItemMapper.selectList(new LambdaQueryWrapper<RegEvalItem>()
                 .eq(RegEvalItem::getRegId, regId).orderByDesc(RegEvalItem::getWeight));
     }
