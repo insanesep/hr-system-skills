@@ -1,5 +1,7 @@
 <template>
   <div>
+    <PageHead icon="晒" title="绩效通晒" sub="通晒确认后全部锁定生效：同步员工档案绩效页签 + 成长记录绩效事件":steps="[{ label: '参数', path: '/hr/performance/config' },{ label: '目标', path: '/hr/performance/target' },{ label: '评价', path: '/hr/performance/review' },{ label: '通晒生效', active: true }]" steps-note="非 B 等级必须填写原因" />
+    
     <div class="toolbar">
       <el-select v-model="periodId" style="width:160px" @change="load(1)">
         <el-option v-for="p in periods" :key="p.id" :label="`${p.periodName}（${p.stage}）`" :value="Number(p.id)" />
@@ -52,6 +54,7 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import PageHead from '../../components/PageHead.vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getPeriods, getReviews, calibrate } from '../../api/perf'
 import ProTable from '../../components/ProTable.vue'

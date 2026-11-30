@@ -1,5 +1,6 @@
 <template>
   <el-card shadow="never">
+    <PageHead icon="目" title="绩效目标管理" sub="目标设定：权重合计必须 100%，确认生效自动生成考核表与评价项快照":steps="[{ label: '参数', path: '/hr/performance/config' },{ label: '目标设定', active: true },{ label: '评价', path: '/hr/performance/review' },{ label: '通晒', path: '/hr/performance/calibration' }]" steps-note="对齐仅展示不参与计算" />
     <QueryForm v-model="query" :fields="fields" @search="load" @reset="load">
       <template #actions>
         <el-button type="primary" @click="openEdit">编辑目标</el-button>
@@ -49,6 +50,7 @@ import { ref, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { getPeriods, getTargets, saveTargets, submitTargets, confirmTargets } from '../../api/perf'
 import { getAllEmployees } from '../../api/employee'
+import PageHead from '../../components/PageHead.vue'
 import QueryForm from '../../components/QueryForm.vue'
 
 const periods = ref([])

@@ -1,5 +1,7 @@
 <template>
   <div>
+    <PageHead icon="聘" title="招聘过程管理" sub="职位 → 应聘者 → 投递 → 面试 → Offer 的过程闭环，接受 Offer 自动生成入职单":steps="[{ label: '需求', path: '/hr/recruit/demand/list' },{ label: '职位/面试/Offer', active: true },{ label: '入职', path: '/hr/onboarding/list' }]" steps-note="Offer 年包 = (月固定+月绩效)×12 + 月固定×奖金月数 + 签字费" />
+    
     <!-- 工作台统计 -->
     <div class="p-stats">
       <div class="p-stat" v-for="c in statCards" :key="c.label">
@@ -296,6 +298,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { getProcessStats, getJobs, createJob, changeJobStatus, getCandidates, saveCandidate, lockCandidate,
          getApplications, createApplication, changeApplyStatus, getInterviews, createInterview, submitConclusion,
          getOffers, createOffer, offerAction, getDemandPage } from '../../api/recruit'
+import PageHead from '../../components/PageHead.vue'
 import QueryForm from '../../components/QueryForm.vue'
 import ProTable from '../../components/ProTable.vue'
 

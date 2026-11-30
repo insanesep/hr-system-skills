@@ -1,5 +1,7 @@
 <template>
   <div>
+    <PageHead icon="参" title="绩效参数配置" sub="绩效规则源头：等级分数下限/系数/分布基线，周期创建时固化快照":steps="[{ label: '参数配置', active: true },{ label: '目标', path: '/hr/performance/target' },{ label: '评价', path: '/hr/performance/review' },{ label: '通晒', path: '/hr/performance/calibration' }]" steps-note="参数发布后全量校验，错误阻断" />
+    
     <el-card shadow="never" style="margin-bottom:12px">
       <template #header>
         <div style="display:flex;justify-content:space-between;align-items:center">
@@ -59,6 +61,7 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import PageHead from '../../components/PageHead.vue'
 import { ElMessage } from 'element-plus'
 import { getPeriods, advanceStage, getGradeConfigs, saveGradeConfig } from '../../api/perf'
 

@@ -1,5 +1,7 @@
 <template>
   <div>
+    <PageHead icon="入" title="入职管理" sub="确认入职四前置：计划日期≤今天 + 采集已提交 + 材料已交齐 + 必备准备完成":steps="[{ label: 'Offer 接受', path: '/hr/recruit/workbench' },{ label: '入职确认', active: true },{ label: '转正', path: '/hr/regularization/list' }]" steps-note="确认后自动建档/任职/转正单/待签合同/成长事件" />
+    
     <QueryForm v-model="query" :fields="fields" @search="load(1)" @reset="load(1)">
       <template #actions>
         <el-button type="primary" @click="openCreate">新建入职单</el-button>
@@ -72,6 +74,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import PageHead from '../../components/PageHead.vue'
 import QueryForm from '../../components/QueryForm.vue'
 import ProTable from '../../components/ProTable.vue'
 import { getOnboardingPage, createOnboarding, confirmOnboarding, absentOnboarding } from '../../api/flow'

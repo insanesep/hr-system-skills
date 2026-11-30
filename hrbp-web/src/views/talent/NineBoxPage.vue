@@ -1,5 +1,7 @@
 <template>
   <div>
+    <PageHead icon="盘" title="人才盘点九宫格" sub="绩效-潜力 3×3 人才盘点：未评估（两轴缺一）不入格，锁定后全只读":steps="[{ label: '盘点明细评估', active: true },{ label: '九宫格汇总', active: true }]" steps-note="与人才信息的盘点记录口径独立，互不写入" />
+    
     <el-card shadow="never" style="margin-bottom:12px">
       <div class="toolbar">
         <el-select v-model="cycleId" style="width:220px" @change="load">
@@ -94,6 +96,7 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import PageHead from '../../components/PageHead.vue'
 import { ElMessage } from 'element-plus'
 import request from '../../api/request'
 

@@ -1,5 +1,6 @@
 <template>
   <el-card shadow="never">
+    <PageHead icon="勤" title="考勤管理" sub="日考勤（打卡判定）→ 假勤审批回写 → 月度汇总确认锁定" :steps="[{ label: '日考勤', active: true },{ label: '假勤审批', active: true },{ label: '月度确认', active: true }]" steps-note="锁定后更正须 HRBP 审批，不参与薪酬核算" />
     <el-tabs v-model="tab">
       <!-- 日考勤 -->
       <el-tab-pane label="日考勤" name="daily">
@@ -143,6 +144,7 @@ import { ref, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { getAttRecordPage, punch, getLeavePage, createLeave, approveLeave, getMonthPage, changeMonthStatus } from '../../api/att'
 import { getAllEmployees } from '../../api/employee'
+import PageHead from '../../components/PageHead.vue'
 import QueryForm from '../../components/QueryForm.vue'
 import ProTable from '../../components/ProTable.vue'
 

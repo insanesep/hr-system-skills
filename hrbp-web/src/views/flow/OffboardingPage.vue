@@ -1,5 +1,7 @@
 <template>
   <div>
+    <PageHead icon="离" title="离职管理" sub="确认离职四前置：审批通过 + 最后工作日≤今天 + 交接完成 + 无进行中异动":steps="[{ label: '入职', path: '/hr/onboarding/list' },{ label: '转正', path: '/hr/regularization/list' },{ label: '异动', path: '/hr/movement/list' },{ label: '离职确认', active: true }]" steps-note="回写员工离职/任职结束/合同解除/成长事件" />
+    
     <QueryForm v-model="query" :fields="fields" @search="load(1)" @reset="load(1)">
       <template #actions>
         <el-button type="primary" @click="openCreate">发起离职</el-button>
@@ -64,6 +66,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import PageHead from '../../components/PageHead.vue'
 import QueryForm from '../../components/QueryForm.vue'
 import ProTable from '../../components/ProTable.vue'
 import { getOffboardingPage, createOffboarding, submitOffboarding, approveOffboarding, updateHandover, confirmOffboarding } from '../../api/flow'

@@ -1,5 +1,6 @@
 <template>
   <ProTable title="人才信息记录" :total="total" v-model:page-num="pageNum" v-model:page-size="pageSize" :loading="loading" @refresh="load()" @page-change="load()" @size-change="load(1)">
+    <PageHead icon="才" title="人才信息" sub="HRBP 观察记录：五类记录版本化管理，更正留痕、撤销不删除":steps="[{ label: '五类记录', active: true },{ label: '成长事件', path: '/hr/growth/list' }]" steps-note="编辑=生成新版本（更正原因必填）" />
     <QueryForm v-model="query" :fields="fields" @search="load(1)" @reset="load(1)">
       <template #actions>
         <el-button type="primary" @click="openCreate">新增记录</el-button>
@@ -74,6 +75,7 @@ import { ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import request from '../../api/request'
 import { getAllEmployees } from '../../api/employee'
+import PageHead from '../../components/PageHead.vue'
 import QueryForm from '../../components/QueryForm.vue'
 import ProTable from '../../components/ProTable.vue'
 

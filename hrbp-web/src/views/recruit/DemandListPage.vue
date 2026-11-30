@@ -1,5 +1,7 @@
 <template>
   <div>
+    <PageHead icon="需" title="招聘需求管理" sub="编制缺额驱动的需求台账：审批通过冻结占用，关闭释放占用":steps="[{ label: '编制', path: '/hr/establishment/list' },{ label: '需求台账', active: true },{ label: '过程管理', path: '/hr/recruit/workbench' },{ label: '入职核销', path: '/hr/onboarding/list' }]" steps-note="预警：≥150天或期望到岗已过且缺口>0" />
+    
     <div class="p-stats">
       <div class="p-stat" v-for="c in statCards" :key="c.label">
         <div class="num" :style="{ color: c.color }">{{ c.value }}</div>
@@ -170,6 +172,7 @@ import { ref, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getDemandPage, getDemandStats, getDemandDetail, createDemand, submitDemand, approveDemand, closeDemand, grantDemand, revokeGrant } from '../../api/recruit'
 import { getEstPage } from '../../api/est'
+import PageHead from '../../components/PageHead.vue'
 import QueryForm from '../../components/QueryForm.vue'
 import ProTable from '../../components/ProTable.vue'
 

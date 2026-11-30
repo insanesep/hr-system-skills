@@ -1,5 +1,7 @@
 <template>
   <div>
+    <PageHead icon="编" title="编制管理" sub="编制是招聘需求的源头：可用缺额 = 编制数 − 在编 − 招聘占用，负值即超编":steps="[{ label: '编制规划/台账', active: true },{ label: '招聘需求', path: '/hr/recruit/demand/list' },{ label: '入职核销', path: '/hr/onboarding/list' }]" steps-note="新增与调增需审批，调减/停用/启用即生效" />
+    
     <el-tabs v-model="tab">
       <!-- ========== 编制台账 ========== -->
       <el-tab-pane label="编制台账" name="ledger">
@@ -224,6 +226,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { getEstPage, getEstStats, createEst, adjustEst, approveEst, toggleEst, getOutsourceOver,
          getIncumbents, confirmIncumbent, getEstLogs, getEstPlans, saveEstPlan } from '../../api/est'
 import { getDeptTree, getPositions } from '../../api/org'
+import PageHead from '../../components/PageHead.vue'
 import QueryForm from '../../components/QueryForm.vue'
 import ProTable from '../../components/ProTable.vue'
 

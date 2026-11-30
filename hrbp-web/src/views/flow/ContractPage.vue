@@ -1,5 +1,7 @@
 <template>
   <div>
+    <PageHead icon="合" title="合同管理" sub="合同状态只向前推进：签订 → 生效 → 续签/到期/解除，同一员工同时至多一份生效中":steps="[{ label: '入职生成待签订', path: '/hr/onboarding/list' },{ label: '签订/续签/解除', active: true }]" steps-note="到期未续签自动转已到期，不自动续签" />
+    
     <QueryForm v-model="query" :fields="fields" @search="load(1)" @reset="load(1)" />
 
     <ProTable title="合同台账" :total="total" v-model:page-num="pageNum" v-model:page-size="pageSize" :loading="loading" @refresh="load()" @page-change="load()" @size-change="load(1)">
@@ -49,6 +51,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import PageHead from '../../components/PageHead.vue'
 import QueryForm from '../../components/QueryForm.vue'
 import ProTable from '../../components/ProTable.vue'
 import { getContractPage, signContract, renewContract, releaseContract } from '../../api/flow'

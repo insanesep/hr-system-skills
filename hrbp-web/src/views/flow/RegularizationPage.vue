@@ -1,5 +1,7 @@
 <template>
   <div>
+    <PageHead icon="转" title="转正管理" sub="试用期评估（1-5 分）→ 审批生效，延期以一次为限且总试用期 ≤6 个月":steps="[{ label: '入职', path: '/hr/onboarding/list' },{ label: '转正评估', active: true },{ label: '异动', path: '/hr/movement/list' },{ label: '离职', path: '/hr/offboarding/list' }]" steps-note="生效回写员工档案转正日期" />
+    
     <QueryForm v-model="query" :fields="fields" @search="load(1)" @reset="load(1)" />
 
     <ProTable title="转正台账" :total="total" v-model:page-num="pageNum" v-model:page-size="pageSize" :loading="loading" @refresh="load()" @page-change="load()" @size-change="load(1)">
@@ -59,6 +61,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
+import PageHead from '../../components/PageHead.vue'
 import QueryForm from '../../components/QueryForm.vue'
 import ProTable from '../../components/ProTable.vue'
 import { getRegPage, submitRegEval, approveReg } from '../../api/flow'

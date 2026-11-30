@@ -1,5 +1,6 @@
 <template>
   <div v-loading="loading">
+    <PageHead icon="看" title="招聘数据看板" sub="招聘效能分析：漏斗转化、渠道效果、Offer 流失与时效预警" />
     <!-- KPI -->
     <div class="p-stats">
       <div class="p-stat" v-for="c in kpiCards" :key="c.label">
@@ -65,6 +66,7 @@
 
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import PageHead from '../../components/PageHead.vue'
 import * as echarts from 'echarts'
 import { getDashboard } from '../../api/recruit'
 

@@ -1,5 +1,7 @@
 <template>
   <div>
+    <PageHead icon="动" title="调岗晋升" sub="异动类型按职级自动判定（晋升/降职/调岗），生效日自动回写任职记录":steps="[{ label: '入职', path: '/hr/onboarding/list' },{ label: '转正', path: '/hr/regularization/list' },{ label: '异动生效', active: true },{ label: '离职', path: '/hr/offboarding/list' }]" steps-note="原任职结束 = 生效前一日，新任职自生效日起" />
+    
     <QueryForm v-model="query" :fields="fields" @search="load(1)" @reset="load(1)">
       <template #actions>
         <el-button type="primary" @click="openCreate">发起异动</el-button>
@@ -71,6 +73,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
+import PageHead from '../../components/PageHead.vue'
 import QueryForm from '../../components/QueryForm.vue'
 import ProTable from '../../components/ProTable.vue'
 import { getMovementPage, createMovement, submitMovement, approveMovement } from '../../api/flow'

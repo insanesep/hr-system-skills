@@ -1,5 +1,6 @@
 <template>
   <ProTable title="绩效评价" :total="total" v-model:page-num="pageNum" v-model:page-size="pageSize" :loading="loading" @refresh="load()" @page-change="load()" @size-change="load(1)">
+    <PageHead icon="评" title="绩效评价" sub="加权总分 = Σ(上级评分 × 权重) ÷ 100，建议等级按快照分数下限映射":steps="[{ label: '参数', path: '/hr/performance/config' },{ label: '目标', path: '/hr/performance/target' },{ label: '评价', active: true },{ label: '通晒', path: '/hr/performance/calibration' }]" steps-note="逾期未自评/未评价可催办" />
     <QueryForm v-model="query" :fields="fields" @search="load(1)" @reset="load(1)">
       <template #actions>
         <el-select v-model="periodId" style="width:170px" @change="load(1)">
@@ -65,6 +66,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { getPeriods, getReviews, getReviewItems, submitSelf, submitManager, getGradeConfigs } from '../../api/perf'
+import PageHead from '../../components/PageHead.vue'
 import QueryForm from '../../components/QueryForm.vue'
 import ProTable from '../../components/ProTable.vue'
 

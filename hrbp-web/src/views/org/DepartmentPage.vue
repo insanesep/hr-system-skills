@@ -1,5 +1,6 @@
 <template>
   <div class="dept-page">
+    <PageHead icon="组" title="部门管理" sub="五级组织树（公司/中心/部门/小组/子小组），全系统组织数据唯一真源" />
     <el-row :gutter="16">
       <el-col :span="9">
         <el-card shadow="never">
@@ -83,6 +84,7 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import PageHead from '../../components/PageHead.vue'
 import { Search } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { getDeptTree, createDept, updateDept, deleteDept, toggleDeptStatus } from '../../api/org'

@@ -1,5 +1,7 @@
 <template>
   <div>
+    <PageHead icon="档" title="员工资料" sub="员工主数据唯一真源：身份/组织/职位/职级/在职状态，各业务单据只存快照":steps="[{ label: '员工档案', active: true },{ label: '成长时间线', path: '/hr/growth/list' },{ label: '人才信息', path: '/hr/talent/list' }]" steps-note="只读档案，数据由业务流程自动写入" />
+    
     <QueryForm v-model="query" :fields="fields" @search="load(1)" @reset="load(1)" />
 
     <ProTable title="员工列表" :total="total" v-model:page-num="query.pageNum" v-model:page-size="query.pageSize" :loading="loading" @refresh="load()" @page-change="load()" @size-change="load(1)">
@@ -91,6 +93,7 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import PageHead from '../../components/PageHead.vue'
 import QueryForm from '../../components/QueryForm.vue'
 import ProTable from '../../components/ProTable.vue'
 import { getEmployeePage, getEmployeeDetail } from '../../api/employee'

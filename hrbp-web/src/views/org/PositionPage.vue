@@ -1,5 +1,7 @@
 <template>
   <div>
+    <PageHead icon="岗" title="岗位管理" sub="职级矩阵（M/P/S/O × 五职级类别）与标准职位，编制/招聘/绩效/盘点统一引用" />
+    
     <el-card shadow="never">
       <el-tabs v-model="tab">
         <!-- 职级体系 -->
@@ -136,6 +138,7 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import PageHead from '../../components/PageHead.vue'
 import { ElMessage } from 'element-plus'
 import { getLevelMatrix, getFamilies, saveFamily, getPositions, createPosition, updatePosition, changePositionStatus } from '../../api/org'
 

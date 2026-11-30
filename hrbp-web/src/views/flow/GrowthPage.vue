@@ -1,5 +1,6 @@
 <template>
   <el-card shadow="never">
+    <PageHead icon="长" title="员工成长记录" sub="事件总线：9 个来源模块按幂等键写入，更正/撤销同步标记" :steps="[{ label: '来源模块业务操作', active: true },{ label: '成长事件（只读）', active: true }]" steps-note="幂等键 = 来源单据号 + 版本 + 事件类型" />
     <QueryForm v-model="query" :fields="fields" @search="onQuerySearch" @reset="onQuerySearch" />
 
     <el-row :gutter="16">
@@ -44,6 +45,7 @@
 import { ref, onMounted } from 'vue'
 import { getGrowthPage, getGrowthTimeline } from '../../api/flow'
 import { getAllEmployees } from '../../api/employee'
+import PageHead from '../../components/PageHead.vue'
 import QueryForm from '../../components/QueryForm.vue'
 import ProTable from '../../components/ProTable.vue'
 
