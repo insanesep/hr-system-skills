@@ -10,17 +10,7 @@
                         style="width: 220px" @input="loadTree" />
             </div>
           </template>
-          <el-tree ref="treeRef" :data="tree" node-key="id" :props="{ label: 'deptName' }"
-                   default-expand-all highlight-current :expand-on-click-node="false"
-                   @node-click="onSelect">
-            <template #default="{ data }">
-              <div class="tree-node">
-                <el-tag size="small" :type="levelTag(data.levelType)" effect="plain">{{ data.levelType }}</el-tag>
-                <span :class="{ disabled: data.status === 0 }">{{ data.deptName }}</span>
-                <span class="code">{{ data.deptCode }}</span>
-              </div>
-            </template>
-          </el-tree>
+          <OrgTree :data="tree" :selected-id="current?.id" @select="onSelect" @add-child="onAddChild" />
         </el-card>
       </el-col>
       <el-col :span="15">
@@ -85,6 +75,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import PageHead from '../../components/PageHead.vue'
+import OrgTree from '../../components/OrgTree.vue'
 import { Search } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { getDeptTree, createDept, updateDept, deleteDept, toggleDeptStatus } from '../../api/org'
@@ -115,6 +106,11 @@ async function loadTree() {
 
 function onSelect(data) {
   current.value = data
+}
+
+function onAddChild(node) {
+  current.value = node
+  openDialog('create')
 }
 
 function openDialog(mode) {
