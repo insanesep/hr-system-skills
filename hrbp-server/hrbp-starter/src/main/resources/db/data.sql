@@ -15,7 +15,7 @@ INSERT INTO sys_role (id, role_code, role_name, remark) VALUES
 (5, 'DIRECT_MANAGER', '直接上级', '本团队评价与审批'),
 (6, 'RECRUITER', '招聘HR', '招聘过程操作'),
 (7, 'EMPLOYEE', '员工本人', '有限只读')
-ON DUPLICATE KEY UPDATE role_name = VALUES(role_name);
+ON DUPLICATE KEY UPDATE role_name = VALUES(role_name), remark = VALUES(remark);
 
 -- 菜单树：M目录 C菜单（按钮权限后续按模块补）
 INSERT INTO sys_menu (id, parent_id, menu_name, menu_type, path, icon, perm_code, sort, status) VALUES
