@@ -17,4 +17,6 @@ public class SysUser extends BaseEntity {
     private String avatar;
     /** 0 停用 1 启用 */
     private Integer status;
+    private Long empId;
+    private Long deptId;
 }

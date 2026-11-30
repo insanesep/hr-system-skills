@@ -10,6 +10,7 @@ import com.hrbp.domain.employee.mapper.EmpEmployeeMapper;
 import com.hrbp.domain.employee.mapper.EmpJobRecordMapper;
 import com.hrbp.domain.flow.entity.*;
 import com.hrbp.domain.flow.mapper.*;
+import com.hrbp.service.sys.SystemService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,6 +30,7 @@ public class TalentFlowService {
     private final EmpEmployeeMapper employeeMapper;
     private final EmpJobRecordMapper jobRecordMapper;
     private final GrowthEventService growthService;
+    private final SystemService systemService;
 
     // ==================== 入职 ====================
     public PageResult<ObOnboarding> onboardingPage(String docStatus, String keyword, long pageNum, long pageSize) {
@@ -143,6 +145,7 @@ public class TalentFlowService {
     /** 提交评估 */
     @Transactional
     public void submitRegEval(Long id, java.math.BigDecimal score, String conclusion) {
+        systemService.recordApproval("转正", id, 1, "直接上级", currentUser(), "提交", "评估分 " + score + "，结论 " + conclusion);
         RegRegularization reg = mustGetReg(id);
         if (!"待评估".equals(reg.getDocStatus())) throw new BizException("当前状态不可评估");
         reg.setEvalScore(score);
@@ -156,6 +159,7 @@ public class TalentFlowService {
     public void approveReg(Long id, boolean pass) {
         RegRegularization reg = mustGetReg(id);
         if (!"待审批".equals(reg.getDocStatus())) throw new BizException("当前状态不可审批");
+        systemService.recordApproval("转正", id, 2, "HRBP", currentUser(), pass ? "通过" : "驳回", null);
         if (pass && "通过".equals(reg.getEvalConclusion())) {
             reg.setDocStatus("已转正");
             reg.setActualDate(LocalDate.now());
@@ -238,6 +242,7 @@ public class TalentFlowService {
     public void approveMovement(Long id, boolean pass) {
         MvMovement mv = mustGetMovement(id);
         if (!"待审批".equals(mv.getDocStatus())) throw new BizException("当前状态不可审批");
+        systemService.recordApproval("异动", id, 2, "HRBP", currentUser(), pass ? "通过" : "驳回", null);
         if (!pass) {
             mv.setDocStatus("已驳回");
         } else {
@@ -332,6 +337,7 @@ public class TalentFlowService {
     public void approveOffboarding(Long id, boolean pass) {
         OffOffboarding off = mustGetOff(id);
         if (!"待审批".equals(off.getDocStatus())) throw new BizException("当前状态不可审批");
+        systemService.recordApproval("离职", id, 2, "HRBP", currentUser(), pass ? "通过" : "驳回", null);
         off.setDocStatus(pass ? "待离职" : "已撤销");
         offboardingMapper.updateById(off);
     }
@@ -494,6 +500,11 @@ public class TalentFlowService {
         CtrContract c = contractMapper.selectById(id);
         if (c == null) throw new BizException("合同不存在");
         return c;
+    }
+
+    private String currentUser() {
+        var u = com.hrbp.common.security.UserContext.get();
+        return u == null ? "system" : u.getRealName();
     }
 
     private String nextNo(String prefix) {

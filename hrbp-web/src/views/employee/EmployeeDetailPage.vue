@@ -104,22 +104,33 @@
           </el-tab-pane>
 
           <!-- 附件资料 -->
-          <el-tab-pane :label="`附件资料（${detail.attachments.length}）`" name="attach">
-            <el-table :data="detail.attachments" border size="small">
+          <el-tab-pane :label="`附件资料（${attachments.length}）`" name="attach">
+            <div style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center">
+              <span style="color:var(--p-muted);font-size:12px">附件仅支持在线预览，不提供下载与外链</span>
+              <el-upload :show-file-list="false" :auto-upload="false" @change="onUpload">
+                <el-button type="primary" size="small">上传附件</el-button>
+              </el-upload>
+            </div>
+            <el-table :data="attachments" border size="small">
               <el-table-column prop="fileName" label="附件名称" min-width="200" />
               <el-table-column prop="fileType" label="附件类型" width="100" />
               <el-table-column label="文件大小" width="100" align="right">
                 <template #default="{ row }">{{ fmtSize(row.fileSize) }}</template>
               </el-table-column>
               <el-table-column prop="uploader" label="上传人" width="100" />
-              <el-table-column prop="uploadDate" label="上传日期" width="110" />
-              <el-table-column label="操作" width="90">
+              <el-table-column label="上传日期" width="110">
+                <template #default="{ row }">{{ fmtTime(row.createTime) }}</template>
+              </el-table-column>
+              <el-table-column label="操作" width="140">
                 <template #default="{ row }">
                   <el-button link type="primary" @click="onPreview(row)">预览</el-button>
+                  <el-popconfirm title="确认删除该附件？" @confirm="onDelete(row)">
+                    <template #reference><el-button link type="danger">删除</el-button></template>
+                  </el-popconfirm>
                 </template>
               </el-table-column>
             </el-table>
-            <el-empty v-if="!detail.attachments.length" description="暂无附件" :image-size="60" />
+            <el-empty v-if="!attachments.length" description="暂无附件" :image-size="60" />
 
             <!-- 附件预览区 -->
             <div v-if="preview" class="preview-area">
@@ -128,9 +139,13 @@
                 <el-button link type="primary" @click="preview = null">收起预览</el-button>
               </div>
               <div class="preview-body">
-                <el-icon :size="40" color="#9aa3b2"><Document /></el-icon>
-                <p>{{ preview.fileName }}</p>
-                <p class="preview-hint">附件仅支持在线预览，不提供下载与外链</p>
+                <img v-if="isImage(preview.fileExt)" :src="previewUrl(preview.id)" style="max-width:100%;border-radius:8px" />
+                <iframe v-else-if="preview.fileExt === 'pdf'" :src="previewUrl(preview.id)" style="width:100%;height:480px;border:0" />
+                <template v-else>
+                  <el-icon :size="40" color="#9aa3b2"><Document /></el-icon>
+                  <p>{{ preview.fileName }}</p>
+                  <p class="preview-hint">该类型暂不支持内嵌预览</p>
+                </template>
               </div>
             </div>
           </el-tab-pane>
@@ -145,12 +160,14 @@ import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { Back, Document } from '@element-plus/icons-vue'
 import { getEmployeeDetail } from '../../api/employee'
+import { getAttachments, uploadAttachment, deleteAttachment, previewUrl } from '../../api/system'
 
 const route = useRoute()
 const loading = ref(true)
 const detail = ref(null)
 const tab = ref('base')
 const preview = ref(null)
+const attachments = ref([])
 
 function fmtSize(size) {
   if (!size) return '—'
@@ -159,13 +176,42 @@ function fmtSize(size) {
   return (size / 1024 / 1024).toFixed(1) + ' MB'
 }
 
+function isImage(ext) {
+  return ['png', 'jpg', 'jpeg'].includes((ext || '').toLowerCase())
+}
+function fmtTime(t) {
+  return t ? String(t).replace('T', ' ').slice(0, 10) : '—'
+}
+
+async function loadAttachments() {
+  attachments.value = await getAttachments('员工档案', route.params.id)
+}
+
+async function onUpload(file) {
+  await uploadAttachment('员工档案', route.params.id, '其他', file.raw)
+  ElMessage.success('上传成功')
+  loadAttachments()
+}
+
+
+
+
 function onPreview(row) {
   preview.value = row
 }
 
+async function onDelete(row) {
+  await deleteAttachment(row.id)
+  ElMessage.success('已删除')
+  preview.value = null
+  loadAttachments()
+}
+
+
 onMounted(async () => {
   try {
     detail.value = await getEmployeeDetail(route.params.id)
+    await loadAttachments()
   } finally {
     loading.value = false
   }

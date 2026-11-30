@@ -39,7 +39,9 @@
         <template #empty><el-empty description="暂无转正单" /></template>
       </el-table>
 
-    <DetailDrawer v-model="detailDrawer" :title="detailTitle" :groups="detailGroups" />
+    <DetailDrawer v-model="detailDrawer" :title="detailTitle" :groups="detailGroups">
+      <ApprovalTimeline biz-type="转正" :biz-id="detail?.id" />
+    </DetailDrawer>
     </ProTable>
 
     <FormDrawer v-model="dialog" title="转正评估" :width="480" submit-text="提交评估" @submit="onEval">
@@ -65,6 +67,7 @@ import QueryForm from '../../components/QueryForm.vue'
 import FormDrawer from '../../components/FormDrawer.vue'
 import ProTable from '../../components/ProTable.vue'
 import DetailDrawer from '../../components/DetailDrawer.vue'
+import ApprovalTimeline from '../../components/ApprovalTimeline.vue'
 import { getRegPage, submitRegEval, approveReg } from '../../api/flow'
 
 const list = ref([])

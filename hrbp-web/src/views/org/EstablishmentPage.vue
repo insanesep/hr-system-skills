@@ -197,6 +197,9 @@
             </el-table-column>
           </el-table>
         </el-tab-pane>
+        <el-tab-pane label="审批记录">
+          <ApprovalTimeline v-if="current" biz-type="编制" :biz-id="current.id" />
+        </el-tab-pane>
         <el-tab-pane label="变更记录">
           <el-timeline>
             <el-timeline-item v-for="log in logs" :key="log.id" :timestamp="log.createTime" placement="top">
@@ -222,6 +225,7 @@ import PageHead from '../../components/PageHead.vue'
 import QueryForm from '../../components/QueryForm.vue'
 import FormDrawer from '../../components/FormDrawer.vue'
 import ProTable from '../../components/ProTable.vue'
+import ApprovalTimeline from '../../components/ApprovalTimeline.vue'
 
 const fields = [
   { key: 'keyword', label: '关键字', type: 'input', placeholder: '编制编号 / 职位 / 部门' },

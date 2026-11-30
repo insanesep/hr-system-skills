@@ -13,6 +13,7 @@ import com.hrbp.domain.recruit.entity.RecruitOpLog;
 import com.hrbp.domain.recruit.mapper.RecruitDemandGrantMapper;
 import com.hrbp.domain.recruit.mapper.RecruitDemandMapper;
 import com.hrbp.domain.recruit.mapper.RecruitOpLogMapper;
+import com.hrbp.service.sys.SystemService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +31,7 @@ public class RecruitDemandService {
     private final RecruitDemandGrantMapper grantMapper;
     private final RecruitOpLogMapper opLogMapper;
     private final EstLineMapper estLineMapper;
+    private final SystemService systemService;
 
     /** 招聘天数 = 创建至今 */
     public long recruitDays(RecruitDemand d) {
@@ -170,6 +172,7 @@ public class RecruitDemandService {
     public void approve(Long id, boolean pass, String reason) {
         RecruitDemand db = mustGet(id);
         if (!"待审批".equals(db.getDemandStatus())) throw new BizException("该需求不在待审批状态");
+        systemService.recordApproval("需求", id, 1, "业务终面人", UserContext.get() == null ? "system" : UserContext.get().getRealName(), pass ? "通过" : "驳回", reason);
         if (pass) {
             db.setDemandStatus("招聘中");
             // 编制占用 +headcount

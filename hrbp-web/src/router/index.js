@@ -28,6 +28,12 @@ const routes = [
       { path: 'hr/performance/config', component: () => import('../views/perf/ConfigPage.vue'), meta: { title: '绩效参数配置' } },
       { path: 'hr/talent/list', component: () => import('../views/talent/TalentInfoPage.vue'), meta: { title: '人才信息' } },
       { path: 'hr/talent-review/list', component: () => import('../views/talent/NineBoxPage.vue'), meta: { title: '人才盘点九宫格' } },
+      { path: 'system/users', component: () => import('../views/system/UsersPage.vue'), meta: { title: '用户管理' } },
+      { path: 'system/roles', component: () => import('../views/system/RolesPage.vue'), meta: { title: '角色管理' } },
+      { path: 'system/menus', component: () => import('../views/system/MenusPage.vue'), meta: { title: '菜单权限' } },
+      { path: 'system/users', component: () => import('../views/system/UsersPage.vue'), meta: { title: '用户管理' } },
+      { path: 'system/roles', component: () => import('../views/system/RolesPage.vue'), meta: { title: '角色管理' } },
+      { path: 'system/menus', component: () => import('../views/system/MenusPage.vue'), meta: { title: '菜单权限' } },
       { path: 'hr/employee/list', component: () => import('../views/employee/EmployeeListPage.vue'), meta: { title: '员工资料' } },
       { path: 'hr/employee/detail/:id', component: () => import('../views/employee/EmployeeDetailPage.vue'), meta: { title: '员工明细' } },
       // 后续业务模块页面按任务逐个挂载

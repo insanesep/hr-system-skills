@@ -41,7 +41,9 @@
         <template #empty><el-empty description="暂无异动单" /></template>
       </el-table>
 
-    <DetailDrawer v-model="detailDrawer" :title="detailTitle" :groups="detailGroups" />
+    <DetailDrawer v-model="detailDrawer" :title="detailTitle" :groups="detailGroups">
+      <ApprovalTimeline biz-type="异动" :biz-id="detail?.id" />
+    </DetailDrawer>
     </ProTable>
 
     <FormDrawer v-model="dialog" title="发起异动（类型按职级自动判定）" :width="560" submit-text="创建（草稿）" @submit="onCreate">
@@ -77,6 +79,7 @@ import QueryForm from '../../components/QueryForm.vue'
 import FormDrawer from '../../components/FormDrawer.vue'
 import ProTable from '../../components/ProTable.vue'
 import DetailDrawer from '../../components/DetailDrawer.vue'
+import ApprovalTimeline from '../../components/ApprovalTimeline.vue'
 import { getMovementPage, createMovement, submitMovement, approveMovement } from '../../api/flow'
 import { getAllEmployees } from '../../api/employee'
 import { getDeptTree, getLevelMatrix } from '../../api/org'

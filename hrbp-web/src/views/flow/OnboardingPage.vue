@@ -40,7 +40,9 @@
         <template #empty><el-empty description="暂无入职单" /></template>
       </el-table>
 
-    <DetailDrawer v-model="detailDrawer" :title="detailTitle" :groups="detailGroups" />
+    <DetailDrawer v-model="detailDrawer" :title="detailTitle" :groups="detailGroups">
+      <ApprovalTimeline biz-type="入职" :biz-id="detail?.id" />
+    </DetailDrawer>
     </ProTable>
 
     <FormDrawer v-model="dialog" title="新建入职单" :width="560" submit-text="创建" @submit="onCreate">
@@ -83,6 +85,7 @@ import QueryForm from '../../components/QueryForm.vue'
 import FormDrawer from '../../components/FormDrawer.vue'
 import ProTable from '../../components/ProTable.vue'
 import DetailDrawer from '../../components/DetailDrawer.vue'
+import ApprovalTimeline from '../../components/ApprovalTimeline.vue'
 import { getOnboardingPage, createOnboarding, confirmOnboarding, absentOnboarding } from '../../api/flow'
 import { getDeptTree } from '../../api/org'
 

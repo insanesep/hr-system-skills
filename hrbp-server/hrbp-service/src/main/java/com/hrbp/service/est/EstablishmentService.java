@@ -13,6 +13,7 @@ import com.hrbp.domain.est.mapper.EstChangeLogMapper;
 import com.hrbp.domain.est.mapper.EstIncumbentMapper;
 import com.hrbp.domain.est.mapper.EstLineMapper;
 import com.hrbp.domain.est.mapper.EstPlanMapper;
+import com.hrbp.service.sys.SystemService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,6 +30,7 @@ public class EstablishmentService {
     private final EstIncumbentMapper incumbentMapper;
     private final EstChangeLogMapper changeLogMapper;
     private final EstPlanMapper planMapper;
+    private final SystemService systemService;
 
     /** 可用缺额 = 编制数量 − 在编人数 − 招聘占用（可为负=超编） */
     public int vacancy(EstLine line) {
@@ -157,6 +159,7 @@ public class EstablishmentService {
     public void approve(Long id, boolean pass, String reason) {
         EstLine line = mustGet(id);
         if (!"待审批".equals(line.getEstStatus())) throw new BizException("该编制行不在待审批状态");
+        systemService.recordApproval("编制", id, 1, "一级中心负责人", UserContext.get() == null ? "system" : UserContext.get().getRealName(), pass ? "通过" : "驳回", reason);
         if (pass) {
             // 审批通过：若备注含调增则应用新数量
             if (line.getRemark() != null && line.getRemark().startsWith("调增至 ")) {

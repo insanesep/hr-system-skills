@@ -140,6 +140,9 @@
             </el-table>
             <el-empty v-if="!detail.grants?.length" description="暂无授权" :image-size="50" />
           </el-tab-pane>
+          <el-tab-pane label="审批记录">
+            <ApprovalTimeline v-if="detail" biz-type="需求" :biz-id="detail.id" />
+          </el-tab-pane>
           <el-tab-pane label="操作记录">
             <el-timeline>
               <el-timeline-item v-for="log in detail.logs" :key="log.id" :timestamp="log.createTime" placement="top">
@@ -170,6 +173,7 @@ import { getDemandPage, getDemandStats, getDemandDetail, createDemand, submitDem
 import { getEstPage } from '../../api/est'
 import PageHead from '../../components/PageHead.vue'
 import QueryForm from '../../components/QueryForm.vue'
+import ApprovalTimeline from '../../components/ApprovalTimeline.vue'
 import FormDrawer from '../../components/FormDrawer.vue'
 import ProTable from '../../components/ProTable.vue'
 
