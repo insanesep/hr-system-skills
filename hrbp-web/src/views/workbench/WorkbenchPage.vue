@@ -33,9 +33,13 @@
           <span class="p-tag p-tag-primary">{{ data.todos?.length || 0 }} 个模块</span>
         </div>
         <div class="todo-grid">
-          <div v-for="t in data.todos" :key="t.label" class="todo-card" @click="$router.push(t.path)">
-            <div class="todo-top"><span class="p-tag p-tag-neutral">{{ t.label.replace(/待办|审批|待确认|待评估|待签订/g, '') }}</span><span class="todo-num">{{ t.count }}</span></div>
-            <div class="todo-label">{{ t.label }}</div>
+          <div v-for="t in todoCards" :key="t.key" class="todo-card" @click="$router.push(t.path)">
+            <span class="todo-icon" :style="{ background: t.color + '18', color: t.color }">{{ t.icon }}</span>
+            <div class="todo-main">
+              <div class="todo-name">{{ t.name }}</div>
+              <div class="todo-num">{{ t.count }}</div>
+            </div>
+            <span class="todo-go">去处理 →</span>
           </div>
         </div>
       </div>
@@ -112,6 +116,21 @@ function onExport() {
 const data = ref({ todos: [], alerts: [], overview: {}, schedule: [] })
 const ov = computed(() => data.value.overview || {})
 const todoTotal = computed(() => (data.value.todos || []).reduce((s, t) => s + (t.count || 0), 0))
+
+const TODO_META = {
+  '招聘需求审批': { icon: '需', color: '#2563eb', name: '需求审批' },
+  '入职待确认': { icon: '入', color: '#15803d', name: '入职确认' },
+  '转正待评估': { icon: '转', color: '#7c3aed', name: '转正评估' },
+  '异动待审批': { icon: '动', color: '#0891b2', name: '异动审批' },
+  '离职待审批': { icon: '离', color: '#b91c1c', name: '离职审批' },
+  '合同待签订': { icon: '合', color: '#b45309', name: '合同签订' },
+  '编制待审批': { icon: '编', color: '#2563eb', name: '编制审批' },
+  '假勤待审批': { icon: '勤', color: '#b45309', name: '假勤审批' }
+}
+const todoCards = computed(() => (data.value.todos || []).map((t, i) => {
+  const meta = TODO_META[t.label] || { icon: t.label.slice(0, 1), color: '#6b7280', name: t.label }
+  return { key: i, icon: meta.icon, color: meta.color, name: meta.name, count: t.count, path: t.path }
+}))
 const highCount = computed(() => (data.value.alerts || []).filter(a => a.level === '高').length)
 const monthReg = computed(() => (data.value.schedule || []).length >= 0 ? '—' : '—')
 
@@ -187,11 +206,18 @@ onMounted(async () => {
 .split-2 { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 14px; align-items: start; }
 .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
 .todo-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-.todo-card { border: 1px solid var(--p-line); border-radius: 9px; background: #fff; padding: 12px; cursor: pointer; transition: all .15s; }
-.todo-card:hover { border-color: var(--p-primary-line); background: #fafcff; }
-.todo-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-.todo-num { font-size: 24px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
-.todo-label { font-size: 12px; color: var(--p-muted); margin-top: 2px; }
+.todo-card {
+  display: flex; align-items: center; gap: 10px; position: relative;
+  border: 1px solid var(--p-line); border-radius: 10px; background: #fff; padding: 12px 14px;
+  cursor: pointer; transition: all .15s;
+}
+.todo-card:hover { border-color: var(--p-primary-line); background: #fafcff; box-shadow: 0 4px 14px rgba(37, 99, 235, .08); }
+.todo-icon { width: 34px; height: 34px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; flex: none; }
+.todo-main { flex: 1; min-width: 0; }
+.todo-name { font-size: 12px; color: var(--p-muted); }
+.todo-num { font-size: 22px; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.todo-go { font-size: 11px; color: var(--p-subtle); opacity: 0; transition: opacity .15s; flex: none; }
+.todo-card:hover .todo-go { opacity: 1; color: var(--p-primary); }
 .alert-list { display: flex; flex-direction: column; gap: 8px; max-height: 460px; overflow-y: auto; }
 .alert-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--p-line); border-radius: 8px; background: #fff; cursor: pointer; }
 .alert-item:hover { border-color: var(--p-primary-line); }
