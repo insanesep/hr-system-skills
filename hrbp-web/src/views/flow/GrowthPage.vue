@@ -4,7 +4,8 @@
 
     <el-row :gutter="16">
       <el-col :span="query.empId ? 10 : 24">
-        <el-table :data="list" border v-loading="loading" highlight-current-row @row-click="row => onEmpChange(row.empId)">
+        <ProTable title="成长事件" :total="total" v-model:page-num="pageNum" v-model:page-size="pageSize" :loading="loading" @refresh="load()" @page-change="load()" @size-change="load(1)">
+        <el-table :data="list" border highlight-current-row @row-click="row => onEmpChange(row.empId)">
           <el-table-column prop="eventDate" label="日期" width="100" />
           <el-table-column prop="empName" label="姓名" width="80" />
           <el-table-column prop="eventType" label="类型" width="90">
@@ -19,9 +20,7 @@
               <el-tag size="small" :type="row.eventStatus === '有效' ? 'success' : 'info'">{{ row.eventStatus }}</el-tag>
             </template>
           </el-table-column>
-        </el-table>
-        <el-pagination style="margin-top:12px;justify-content:flex-end" layout="total, prev, pager, next"
-                       :total="total" v-model:current-page="pageNum" :page-size="20" @current-change="load()" />
+        </el-table>        </ProTable>
       </el-col>
       <el-col :span="14" v-if="query.empId">
         <el-card shadow="never">
@@ -46,12 +45,14 @@ import { ref, onMounted } from 'vue'
 import { getGrowthPage, getGrowthTimeline } from '../../api/flow'
 import { getAllEmployees } from '../../api/employee'
 import QueryForm from '../../components/QueryForm.vue'
+import ProTable from '../../components/ProTable.vue'
 
 const list = ref([])
 const total = ref(0)
 const loading = ref(false)
 const query = ref({ empId: undefined, eventType: undefined, keyword: undefined })
 const pageNum = ref(1)
+const pageSize = ref(20)
 const fields = [
   { key: 'keyword', label: '关键字', type: 'input', placeholder: '姓名 / 标题', width: '160px' },
   { key: 'eventType', label: '事件类型', type: 'select', options: ['入职','转正','转正延期','转正未通过','调岗','晋升','降职','绩效','离职','合同签订','合同续签','合同解除'], width: '140px' },

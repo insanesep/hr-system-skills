@@ -1,5 +1,5 @@
 <template>
-  <el-card shadow="never">
+  <ProTable title="绩效评价" :total="total" v-model:page-num="pageNum" v-model:page-size="pageSize" :loading="loading" @refresh="load()" @page-change="load()" @size-change="load(1)">
     <QueryForm v-model="query" :fields="fields" @search="load(1)" @reset="load(1)">
       <template #actions>
         <el-select v-model="periodId" style="width:170px" @change="load(1)">
@@ -33,8 +33,6 @@
         </template>
       </el-table-column>
     </el-table>
-    <el-pagination style="margin-top:12px;justify-content:flex-end" layout="total, prev, pager, next"
-                   :total="total" v-model:current-page="pageNum" :page-size="10" @current-change="load()" />
 
     <el-dialog v-model="dialog" :title="mode === 'self' ? '员工自评' : '上级评价'" width="720px">
       <div class="sum-bar">
@@ -60,7 +58,7 @@
         <el-button type="primary" @click="onSubmit">提交{{ mode === 'self' ? '自评' : '评价' }}</el-button>
       </template>
     </el-dialog>
-  </el-card>
+  </ProTable>
 </template>
 
 <script setup>
@@ -68,11 +66,13 @@ import { ref, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { getPeriods, getReviews, getReviewItems, submitSelf, submitManager, getGradeConfigs } from '../../api/perf'
 import QueryForm from '../../components/QueryForm.vue'
+import ProTable from '../../components/ProTable.vue'
 
 const periods = ref([])
 const periodId = ref(null)
 const query = ref({ status: undefined, keyword: undefined })
 const pageNum = ref(1)
+const pageSize = ref(10)
 const fields = [
   { key: 'keyword', label: '姓名', type: 'input', width: '140px' },
   { key: 'status', label: '状态', type: 'select', options: ['未开始','自评中','待上级评价','待通晒','已校准','已生效'], width: '140px' }

@@ -16,9 +16,9 @@
           </template>
         </QueryForm>
 
-        <el-card shadow="never">
+        <ProTable title="编制台账" :total="total" v-model:page-num="query.pageNum" v-model:page-size="query.pageSize" :loading="loading" @refresh="load()" @page-change="load()" @size-change="load(1)">
 
-          <el-table :data="list" border v-loading="loading">
+          <el-table :data="list" border>
             <el-table-column prop="estNo" label="编制编号" width="130" />
             <el-table-column prop="deptPath" label="组织" min-width="220" show-overflow-tooltip />
             <el-table-column prop="positionName" label="职位" width="150" />
@@ -48,9 +48,7 @@
               </template>
             </el-table-column>
           </el-table>
-          <el-pagination style="margin-top:12px;justify-content:flex-end" layout="total, prev, pager, next"
-                         :total="total" v-model:current-page="query.pageNum" :page-size="query.pageSize" @current-change="load()" />
-        </el-card>
+        </ProTable>
       </el-tab-pane>
 
       <!-- ========== 外包超编 ========== -->
@@ -227,6 +225,7 @@ import { getEstPage, getEstStats, createEst, adjustEst, approveEst, toggleEst, g
          getIncumbents, confirmIncumbent, getEstLogs, getEstPlans, saveEstPlan } from '../../api/est'
 import { getDeptTree, getPositions } from '../../api/org'
 import QueryForm from '../../components/QueryForm.vue'
+import ProTable from '../../components/ProTable.vue'
 
 const fields = [
   { key: 'keyword', label: '关键字', type: 'input', placeholder: '编制编号 / 职位 / 部门' },

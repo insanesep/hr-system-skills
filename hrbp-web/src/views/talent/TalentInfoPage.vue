@@ -1,5 +1,5 @@
 <template>
-  <el-card shadow="never">
+  <ProTable title="人才信息记录" :total="total" v-model:page-num="pageNum" v-model:page-size="pageSize" :loading="loading" @refresh="load()" @page-change="load()" @size-change="load(1)">
     <QueryForm v-model="query" :fields="fields" @search="load(1)" @reset="load(1)">
       <template #actions>
         <el-button type="primary" @click="openCreate">新增记录</el-button>
@@ -29,8 +29,6 @@
         </template>
       </el-table-column>
     </el-table>
-    <el-pagination style="margin-top:12px;justify-content:flex-end" layout="total, prev, pager, next"
-                   :total="total" v-model:current-page="pageNum" :page-size="10" @current-change="load()" />
 
     <el-dialog v-model="dialog" :title="editRow ? '更正记录（生成新版本）' : '新增记录'" width="560px">
       <el-form label-width="90px">
@@ -68,7 +66,7 @@
         </el-timeline-item>
       </el-timeline>
     </el-drawer>
-  </el-card>
+  </ProTable>
 </template>
 
 <script setup>
@@ -77,6 +75,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import request from '../../api/request'
 import { getAllEmployees } from '../../api/employee'
 import QueryForm from '../../components/QueryForm.vue'
+import ProTable from '../../components/ProTable.vue'
 
 const getRecordPage = params => request.get('/talent/record/page', { params })
 const createRecord = data => request.post('/talent/record', data)

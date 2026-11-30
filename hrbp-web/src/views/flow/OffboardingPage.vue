@@ -6,7 +6,7 @@
       </template>
     </QueryForm>
 
-    <el-card shadow="never">
+    <ProTable title="离职台账" :total="total" v-model:page-num="pageNum" v-model:page-size="pageSize" :loading="loading" @refresh="load()" @page-change="load()" @size-change="load(1)">
       <el-table :data="list" border v-loading="loading">
         <el-table-column prop="offNo" label="离职单号" width="135" />
         <el-table-column prop="empName" label="姓名" width="90" />
@@ -34,10 +34,7 @@
         </el-table-column>
         <template #empty><el-empty description="暂无离职单" /></template>
       </el-table>
-      <el-pagination style="margin-top:12px;justify-content:flex-end" layout="total, sizes, prev, pager, next"
-                     :total="total" v-model:current-page="pageNum" v-model:page-size="pageSize"
-                     :page-sizes="[10, 20, 50]" @current-change="load()" @size-change="load(1)" />
-    </el-card>
+    </ProTable>
 
     <el-dialog v-model="dialog" title="发起离职" width="480px">
       <el-form :model="form" label-width="90px">
@@ -68,6 +65,7 @@
 import { ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import QueryForm from '../../components/QueryForm.vue'
+import ProTable from '../../components/ProTable.vue'
 import { getOffboardingPage, createOffboarding, submitOffboarding, approveOffboarding, updateHandover, confirmOffboarding } from '../../api/flow'
 import { getAllEmployees } from '../../api/employee'
 

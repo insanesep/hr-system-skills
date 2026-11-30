@@ -2,7 +2,7 @@
   <div>
     <QueryForm v-model="query" :fields="fields" @search="load(1)" @reset="load(1)" />
 
-    <el-card shadow="never">
+    <ProTable title="员工列表" :total="total" v-model:page-num="query.pageNum" v-model:page-size="query.pageSize" :loading="loading" @refresh="load()" @page-change="load()" @size-change="load(1)">
 
       <el-table :data="list" border v-loading="loading" @row-click="openDetail" style="cursor:pointer">
         <el-table-column prop="empNo" label="工号" width="90" />
@@ -22,11 +22,7 @@
           </template>
         </el-table-column>
       </el-table>
-
-      <el-pagination style="margin-top:12px;justify-content:flex-end" layout="total, prev, pager, next, sizes"
-                     :total="total" v-model:current-page="query.pageNum" v-model:page-size="query.pageSize"
-                     :page-sizes="[10, 20, 50]" @current-change="load()" @size-change="load(1)" />
-    </el-card>
+    </ProTable>
 
     <el-drawer v-model="drawer" :title="detail?.info ? `${detail.info.empName}（${detail.info.empNo}）` : ''" size="640px">
       <template v-if="detail">
@@ -96,6 +92,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import QueryForm from '../../components/QueryForm.vue'
+import ProTable from '../../components/ProTable.vue'
 import { getEmployeePage, getEmployeeDetail } from '../../api/employee'
 import { getDeptTree } from '../../api/org'
 

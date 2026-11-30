@@ -45,6 +45,7 @@
               <el-button type="primary" @click="openCandCreate">新增应聘者</el-button>
             </template>
           </QueryForm>
+          <ProTable title="应聘者" :total="candTotal" v-model:page-num="candPage" v-model:page-size="pageSize10" @refresh="loadCandidates()" @page-change="loadCandidates()" @size-change="loadCandidates(1)">
           <el-table :data="candidates" border>
             <el-table-column prop="name" label="姓名" width="90" />
             <el-table-column prop="gender" label="性别" width="60" />
@@ -67,8 +68,7 @@
               </template>
             </el-table-column>
           </el-table>
-          <el-pagination style="margin-top:12px;justify-content:flex-end" layout="total, prev, pager, next"
-                         :total="candTotal" v-model:current-page="candPage" :page-size="10" @current-change="loadCandidates()" />
+          </ProTable>
         </el-tab-pane>
 
         <!-- ========== 台账（投递） ========== -->
@@ -78,6 +78,7 @@
               <el-button type="primary" @click="openApplyCreate">新建投递</el-button>
             </template>
           </QueryForm>
+          <ProTable title="投递台账" :total="appTotal" v-model:page-num="appQuery.pageNum" v-model:page-size="pageSize10" @refresh="loadApplications()" @page-change="loadApplications()" @size-change="loadApplications(1)">
           <el-table :data="applications" border>
             <el-table-column prop="candidateName" label="候选人" width="90" />
             <el-table-column prop="positionName" label="职位" min-width="140" />
@@ -98,9 +99,7 @@
                 <el-button v-if="!['已淘汰','已放弃','已入职'].includes(row.applyStatus)" link type="danger" @click="onQuit(row)">放弃</el-button>
               </template>
             </el-table-column>
-          </el-table>
-          <el-pagination style="margin-top:12px;justify-content:flex-end" layout="total, prev, pager, next"
-                         :total="appTotal" v-model:current-page="appQuery.pageNum" :page-size="10" @current-change="loadApplications()" />
+          </el-table>          </ProTable>
         </el-tab-pane>
 
         <!-- ========== 面试 ========== -->
@@ -135,6 +134,7 @@
 
         <!-- ========== Offer ========== -->
         <el-tab-pane label="Offer" name="offer">
+          <ProTable title="Offer" :total="offerTotal" v-model:page-num="offerPage" v-model:page-size="pageSize10" @refresh="loadOffers()" @page-change="loadOffers()" @size-change="loadOffers()">
           <el-table :data="offers" border>
             <el-table-column prop="offerNo" label="Offer编号" width="130" />
             <el-table-column prop="candidateName" label="候选人" width="90" />
@@ -158,9 +158,7 @@
                 <el-button v-if="['待审批','待发送'].includes(row.offerStatus)" link type="info" @click="onOffer(row, 'close')">关闭</el-button>
               </template>
             </el-table-column>
-          </el-table>
-          <el-pagination style="margin-top:12px;justify-content:flex-end" layout="total, prev, pager, next"
-                         :total="offerTotal" v-model:current-page="offerPage" :page-size="10" @current-change="loadOffers()" />
+          </el-table>          </ProTable>
         </el-tab-pane>
       </el-tabs>
     </el-card>
@@ -299,8 +297,10 @@ import { getProcessStats, getJobs, createJob, changeJobStatus, getCandidates, sa
          getApplications, createApplication, changeApplyStatus, getInterviews, createInterview, submitConclusion,
          getOffers, createOffer, offerAction, getDemandPage } from '../../api/recruit'
 import QueryForm from '../../components/QueryForm.vue'
+import ProTable from '../../components/ProTable.vue'
 
 const tab = ref('job')
+const pageSize10 = ref(10)
 const stats = ref({})
 const statCards = computed(() => [
   { label: '在招职位', value: stats.value.openJobs ?? '—', color: '#409eff' },

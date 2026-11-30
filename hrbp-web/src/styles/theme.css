@@ -153,3 +153,19 @@ a { text-decoration: none; color: var(--p-primary); }
 .p-tl-date { font-size: 12px; color: var(--p-subtle); margin-bottom: 2px; }
 .p-tl-title { font-size: 13px; font-weight: 600; }
 .p-tl-text { font-size: 12px; color: var(--p-muted); margin-top: 2px; }
+
+/* ===== 现代表格：去竖向边框线 + 斑马纹 + 行高 ===== */
+.el-table { --el-table-border-color: transparent; }
+.el-table--border, .el-table--border .el-table__cell { border: none !important; }
+.el-table--border::before, .el-table--border::after,
+.el-table--border .el-table__inner-wrapper::before,
+.el-table--border .el-table__inner-wrapper::after { display: none !important; }
+.el-table .el-table__cell { border-bottom: 1px solid var(--p-line) !important; }
+.el-table tbody tr:nth-child(even) td.el-table__cell { background: #fafbfd; }
+.el-table tbody tr:hover td.el-table__cell { background: var(--p-primary-weak) !important; }
+.el-table .cell { line-height: 1.6; }
+.el-table th.el-table__cell { border-bottom: 2px solid var(--p-line) !important; font-size: 12px; letter-spacing: .02em; }
+
+/* 表格密度 */
+.pro-density-compact .el-table .el-table__cell { padding: 5px 0 !important; }
+.pro-density-comfort .el-table .el-table__cell { padding: 14px 0 !important; }

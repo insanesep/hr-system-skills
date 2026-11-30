@@ -8,7 +8,8 @@
             <el-button type="primary" @click="openPunch">补录打卡</el-button>
           </template>
         </QueryForm>
-        <el-table :data="dailyList" border v-loading="loading">
+        <ProTable title="日考勤" :total="dailyTotal" v-model:page-num="dailyQuery.pageNum" v-model:page-size="pageSize10" :loading="loading" @refresh="loadDaily()" @page-change="loadDaily()" @size-change="loadDaily(1)">
+        <el-table :data="dailyList" border>
           <el-table-column prop="empName" label="姓名" width="90" />
           <el-table-column prop="attDate" label="日期" width="110" />
           <el-table-column prop="shiftName" label="班次" width="90" />
@@ -21,13 +22,13 @@
           </el-table-column>
           <el-table-column prop="dataSource" label="来源" width="100" />
         </el-table>
-        <el-pagination style="margin-top:12px;justify-content:flex-end" layout="total, prev, pager, next"
-                       :total="dailyTotal" v-model:current-page="dailyQuery.pageNum" :page-size="10" @current-change="loadDaily()" />
+        </ProTable>
       </el-tab-pane>
 
       <!-- 月考勤 -->
       <el-tab-pane label="月考勤" name="monthly">
         <QueryForm v-model="monthQuery" :fields="monthFields" @search="loadMonth(1)" @reset="loadMonth(1)" />
+        <ProTable title="月度汇总" :total="monthTotal" v-model:page-num="monthQuery.pageNum" v-model:page-size="pageSize10" :loading="loading" @refresh="loadMonth()" @page-change="loadMonth()" @size-change="loadMonth(1)">
         <el-table :data="monthList" border>
           <el-table-column prop="empName" label="姓名" width="90" />
           <el-table-column prop="month" label="月份" width="90" />
@@ -49,8 +50,7 @@
             </template>
           </el-table-column>
         </el-table>
-        <el-pagination style="margin-top:12px;justify-content:flex-end" layout="total, prev, pager, next"
-                       :total="monthTotal" v-model:current-page="monthQuery.pageNum" :page-size="10" @current-change="loadMonth()" />
+        </ProTable>
       </el-tab-pane>
 
       <!-- 假勤审批 -->
@@ -60,6 +60,7 @@
             <el-button type="primary" @click="openLeave">新建申请</el-button>
           </template>
         </QueryForm>
+        <ProTable title="假勤审批" :total="leaveTotal" v-model:page-num="leaveQuery.pageNum" v-model:page-size="pageSize10" :loading="loading" @refresh="loadLeave()" @page-change="loadLeave()" @size-change="loadLeave(1)">
         <el-table :data="leaveList" border>
           <el-table-column prop="leaveNo" label="单号" width="130" />
           <el-table-column prop="empName" label="姓名" width="80" />
@@ -81,8 +82,7 @@
             </template>
           </el-table-column>
         </el-table>
-        <el-pagination style="margin-top:12px;justify-content:flex-end" layout="total, prev, pager, next"
-                       :total="leaveTotal" v-model:current-page="leaveQuery.pageNum" :page-size="10" @current-change="loadLeave()" />
+        </ProTable>
       </el-tab-pane>
     </el-tabs>
 
@@ -144,8 +144,10 @@ import { ElMessage } from 'element-plus'
 import { getAttRecordPage, punch, getLeavePage, createLeave, approveLeave, getMonthPage, changeMonthStatus } from '../../api/att'
 import { getAllEmployees } from '../../api/employee'
 import QueryForm from '../../components/QueryForm.vue'
+import ProTable from '../../components/ProTable.vue'
 
 const tab = ref('daily')
+const pageSize10 = ref(10)
 const loading = ref(false)
 const employees = ref([])
 

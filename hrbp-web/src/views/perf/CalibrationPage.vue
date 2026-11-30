@@ -1,5 +1,5 @@
 <template>
-  <el-card shadow="never">
+  <div>
     <div class="toolbar">
       <el-select v-model="periodId" style="width:160px" @change="load(1)">
         <el-option v-for="p in periods" :key="p.id" :label="`${p.periodName}（${p.stage}）`" :value="Number(p.id)" />
@@ -7,7 +7,8 @@
       <el-alert type="info" :closable="false" style="width:auto"
                 title="通晒确认后全部锁定生效，同步员工档案绩效页签与成长记录" />
     </div>
-    <el-table :data="list" border v-loading="loading">
+    <ProTable title="绩效通晒台账" :total="total" v-model:page-num="pageNum" v-model:page-size="pageSize10" :loading="loading" @refresh="load()" @page-change="load()" @size-change="load(1)">
+    <el-table :data="list" border>
       <el-table-column prop="empName" label="姓名" width="90" />
       <el-table-column prop="deptName" label="部门" width="120" />
       <el-table-column prop="selfScore" label="自评" width="80" align="right" />
@@ -45,20 +46,20 @@
           <el-button v-if="['待通晒','已校准'].includes(row.status)" link type="success" :disabled="!row._dirty || !row.finalGrade" @click="onCalibrate(row)">确认生效</el-button>
         </template>
       </el-table-column>
-    </el-table>
-    <el-pagination style="margin-top:12px;justify-content:flex-end" layout="total, prev, pager, next"
-                   :total="total" v-model:current-page="pageNum" :page-size="10" @current-change="load()" />
-  </el-card>
+    </el-table>    </ProTable>
+  </div>
 </template>
 
 <script setup>
 import { ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getPeriods, getReviews, calibrate } from '../../api/perf'
+import ProTable from '../../components/ProTable.vue'
 
 const periods = ref([])
 const periodId = ref(null)
 const pageNum = ref(1)
+const pageSize10 = ref(10)
 const total = ref(0)
 const list = ref([])
 const loading = ref(false)

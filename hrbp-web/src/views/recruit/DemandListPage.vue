@@ -7,7 +7,7 @@
       </div>
     </div>
 
-    <el-card shadow="never">
+    <ProTable title="招聘需求台账" :total="total" v-model:page-num="query.pageNum" v-model:page-size="query.pageSize" :loading="loading" @refresh="load()" @page-change="load()" @size-change="load(1)">
       <el-tabs v-model="tab" @tab-change="load(1)">
         <el-tab-pane label="正式需求" name="normal" />
         <el-tab-pane label="外包需求" name="outsource" />
@@ -57,9 +57,7 @@
           </template>
         </el-table-column>
       </el-table>
-      <el-pagination style="margin-top:12px;justify-content:flex-end" layout="total, prev, pager, next"
-                     :total="total" v-model:current-page="query.pageNum" :page-size="query.pageSize" @current-change="load()" />
-    </el-card>
+    </ProTable>
 
     <!-- 新建需求 -->
     <el-dialog v-model="createDialog" title="新建招聘需求" width="580px">
@@ -173,6 +171,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { getDemandPage, getDemandStats, getDemandDetail, createDemand, submitDemand, approveDemand, closeDemand, grantDemand, revokeGrant } from '../../api/recruit'
 import { getEstPage } from '../../api/est'
 import QueryForm from '../../components/QueryForm.vue'
+import ProTable from '../../components/ProTable.vue'
 
 const fields = [
   { key: 'keyword', label: '关键字', type: 'input', placeholder: '需求编号 / 职位', width: '170px' },
