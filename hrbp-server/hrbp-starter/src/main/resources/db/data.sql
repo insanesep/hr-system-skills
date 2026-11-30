@@ -32,21 +32,21 @@ INSERT INTO sys_menu (id, parent_id, menu_name, menu_type, path, icon, perm_code
 (302, 300, '岗位管理', 'C', '/hr/position/list', 'Postcard', 'MENU:HR:POSITION', 2, 1),
 (303, 300, '编制管理', 'C', '/hr/establishment/list', 'Histogram', 'MENU:HR:ESTABLISHMENT', 3, 1),
 -- HR管理
-(400, 0, 'HR管理', 'M', '/hr/manage', 'Suitcase', NULL, 4, 1),
-(401, 400, '招聘管理', 'M', '/hr/recruit', 'Magnet', NULL, 1, 1),
+(400, 0, '人事流程', 'M', '/hr/flow', 'SwitchButton', NULL, 5, 1),
+(401, 0, '招聘管理', 'M', '/hr/recruit', 'Magnet', NULL, 4, 1),
 (402, 401, '招聘需求管理', 'C', '/hr/recruit/demand/list', 'Document', 'MENU:HR:RECRUIT_DEMAND', 1, 1),
 (403, 401, '招聘过程管理', 'C', '/hr/recruit/workbench', 'Promotion', 'MENU:HR:RECRUIT_PROCESS', 2, 1),
 (404, 401, '招聘数据看板', 'C', '/hr/recruit/dashboard', 'DataAnalysis', 'MENU:HR:RECRUIT_DASHBOARD', 3, 1),
 (405, 400, '入职管理', 'C', '/hr/onboarding/list', 'CirclePlus', 'MENU:HR:ONBOARDING', 2, 1),
 (406, 400, '转正管理', 'C', '/hr/regularization/list', 'CircleCheck', 'MENU:HR:REGULARIZATION', 3, 1),
 (407, 400, '合同管理', 'C', '/hr/contract/list', 'Notebook', 'MENU:HR:CONTRACT', 4, 1),
-(408, 400, '考勤管理', 'C', '/hr/attendance/list', 'AlarmClock', 'MENU:HR:ATTENDANCE', 5, 1),
-(409, 400, '绩效管理', 'M', '/hr/performance', 'Trophy', NULL, 6, 1),
+(408, 0, '考勤管理', 'C', '/hr/attendance/list', 'AlarmClock', 'MENU:HR:ATTENDANCE', 7, 1),
+(409, 0, '绩效管理', 'M', '/hr/performance', 'Trophy', NULL, 6, 1),
 (410, 409, '绩效参数配置', 'C', '/hr/performance/config', 'SetUp', 'MENU:HR:PERF_CONFIG', 1, 1),
 (411, 409, '绩效目标管理', 'C', '/hr/performance/target', 'Aim', 'MENU:HR:PERF_TARGET', 2, 1),
 (412, 409, '绩效评价', 'C', '/hr/performance/review', 'EditPen', 'MENU:HR:PERF_REVIEW', 3, 1),
 (413, 409, '绩效通晒', 'C', '/hr/performance/calibration', 'ScaleToOriginal', 'MENU:HR:PERF_CALIBRATION', 4, 1),
 (414, 400, '调岗晋升', 'C', '/hr/movement/list', 'Switch', 'MENU:HR:MOVEMENT', 7, 1),
 (415, 400, '离职管理', 'C', '/hr/offboarding/list', 'Remove', 'MENU:HR:OFFBOARDING', 8, 1),
-(416, 400, '人才盘点九宫格', 'C', '/hr/talent-review/list', 'Menu', 'MENU:HR:TALENT_REVIEW', 9, 1)
+(416, 0, '人才盘点九宫格', 'C', '/hr/talent-review/list', 'Menu', 'MENU:HR:TALENT_REVIEW', 8, 1)
 ON DUPLICATE KEY UPDATE menu_name = VALUES(menu_name), path = VALUES(path), perm_code = VALUES(perm_code);
