@@ -13,6 +13,7 @@ import com.hrbp.domain.flow.mapper.MvMovementMapper;
 import com.hrbp.domain.flow.mapper.ObOnboardingMapper;
 import com.hrbp.domain.flow.mapper.OffOffboardingMapper;
 import com.hrbp.domain.flow.mapper.RegRegularizationMapper;
+import com.hrbp.domain.flow.mapper.GrowthEventMapper;
 import com.hrbp.domain.recruit.entity.RecruitDemand;
 import com.hrbp.domain.recruit.mapper.RecruitDemandMapper;
 import com.hrbp.domain.recruit.mapper.RecruitInterviewMapper;
@@ -42,6 +43,7 @@ public class WorkbenchService {
     private final AttLeaveMapper leaveMapper;
     private final RecruitInterviewMapper interviewMapper;
     private final DataScopeService dataScopeService;
+    private final GrowthEventMapper growthEventMapper;
 
     /** 待办卡：各模块待处理计数 */
     public List<Map<String, Object>> todos() {
@@ -166,6 +168,47 @@ public class WorkbenchService {
         if (deptFilter != null && !deptFilter.isEmpty()) hiredQ.in(com.hrbp.domain.employee.entity.EmpEmployee::getDeptId, deptFilter);
         m.put("monthHired", employeeMapper.selectCount(hiredQ));
         m.put("monthOffboard", offboardingMapper.selectCount(new LambdaQueryWrapper<com.hrbp.domain.flow.entity.OffOffboarding>().eq(com.hrbp.domain.flow.entity.OffOffboarding::getDocStatus, "已离职").ge(com.hrbp.domain.flow.entity.OffOffboarding::getUpdateTime, monthStart)));
+        return m;
+    }
+
+    /** 近 6 个月入离职趋势（成长事件口径） */
+    public Map<String, Object> trend() {
+        java.time.YearMonth now = java.time.YearMonth.now();
+        List<String> months = new java.util.ArrayList<>();
+        List<Long> hired = new java.util.ArrayList<>();
+        List<Long> offboard = new java.util.ArrayList<>();
+        for (int i = 5; i >= 0; i--) {
+            String ym = now.minusMonths(i).toString();
+            months.add(ym.substring(5));
+            hired.add(growthEventMapper.selectCount(new LambdaQueryWrapper<com.hrbp.domain.flow.entity.GrowthEvent>()
+                    .eq(com.hrbp.domain.flow.entity.GrowthEvent::getEventType, "入职")
+                    .likeRight(com.hrbp.domain.flow.entity.GrowthEvent::getEventDate, ym)));
+            offboard.add(growthEventMapper.selectCount(new LambdaQueryWrapper<com.hrbp.domain.flow.entity.GrowthEvent>()
+                    .eq(com.hrbp.domain.flow.entity.GrowthEvent::getEventType, "离职")
+                    .likeRight(com.hrbp.domain.flow.entity.GrowthEvent::getEventDate, ym)));
+        }
+        Map<String, Object> m = new HashMap<>();
+        m.put("months", months);
+        m.put("hired", hired);
+        m.put("offboard", offboard);
+        return m;
+    }
+
+    /** 编制利用率：生效中编制的在编/占用/缺额占比 */
+    public Map<String, Object> estUtilization() {
+        List<EstLine> lines = estLineMapper.selectList(new LambdaQueryWrapper<EstLine>().eq(EstLine::getEstStatus, "生效中"));
+        int quota = 0, inc = 0, hold = 0;
+        for (EstLine l : lines) {
+            quota += l.getQuota() == null ? 0 : l.getQuota();
+            inc += l.getIncumbent() == null ? 0 : l.getIncumbent();
+            hold += l.getRecruitHold() == null ? 0 : l.getRecruitHold();
+        }
+        Map<String, Object> m = new HashMap<>();
+        m.put("quota", quota);
+        m.put("incumbent", inc);
+        m.put("recruitHold", hold);
+        m.put("vacancy", quota - inc - hold);
+        m.put("rate", quota == 0 ? 0 : Math.round(inc * 1000.0 / quota) / 10.0);
         return m;
     }
 

@@ -24,6 +24,8 @@ public class WorkbenchController {
         m.put("alerts", workbenchService.alerts());
         m.put("overview", workbenchService.overview(centerId));
         m.put("schedule", workbenchService.schedule());
+        m.put("trend", workbenchService.trend());
+        m.put("estUtil", workbenchService.estUtilization());
         return Result.ok(m);
     }
 

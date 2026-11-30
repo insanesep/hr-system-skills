@@ -2,6 +2,7 @@
   <div v-loading="loading" class="workbench">
     <!-- Hero（单行紧凑） -->
     <section class="hero">
+      <div class="aurora a1" /><div class="aurora a2" />
       <div class="hero-left">
         <h1>{{ greeting }}，{{ auth.userInfo?.realName || '同事' }}</h1>
         <p>{{ todayText }} · 待办 {{ todoTotal }} · 预警 {{ data.alerts?.length || 0 }} · 7 天日程 {{ data.schedule?.length || 0 }}</p>
@@ -71,6 +72,24 @@
         </div>
       </div>
 
+      <!-- 数据洞察 -->
+      <div class="p-card dash insight-card">
+        <div class="p-card-head">
+          <div><h2 class="p-card-title">数据洞察</h2></div>
+        </div>
+        <div class="insight-body body-scroll">
+          <div class="insight-block">
+            <div class="insight-title">编制利用率</div>
+            <div ref="donutRef" class="donut" />
+            <div class="insight-note">在编 {{ util.incumbent ?? '—' }} / 编制 {{ util.quota ?? '—' }} · 利用率 {{ util.rate ?? 0 }}%</div>
+          </div>
+          <div class="insight-block">
+            <div class="insight-title">近 6 月入离职趋势</div>
+            <div ref="trendRef" class="trend" />
+          </div>
+        </div>
+      </div>
+
       <!-- 日程 -->
       <div class="p-card dash">
         <div class="p-card-head">
@@ -97,6 +116,7 @@
 import { ref, computed, onMounted } from 'vue'
 import request from '../../api/request'
 import { getDeptTree } from '../../api/org'
+import * as echarts from 'echarts'
 import { useAuthStore } from '../../store/auth'
 
 const auth = useAuthStore()
@@ -107,11 +127,51 @@ const todoTotal = computed(() => (data.value.todos || []).reduce((s, t) => s + (
 const highCount = computed(() => (data.value.alerts || []).filter(a => a.level === '高').length)
 const monthReg = '—'
 const centerId = ref(null)
+const util = computed(() => data.value.estUtil || {})
+const donutRef = ref()
+const trendRef = ref()
+let donutChart = null
+let trendChart = null
+
+function renderCharts() {
+  if (donutRef.value) {
+    if (!donutChart) donutChart = echarts.init(donutRef.value)
+    const u = data.value.estUtil || {}
+    donutChart.setOption({
+      tooltip: { trigger: 'item' },
+      series: [{
+        type: 'pie', radius: ['62%', '85%'], center: ['50%', '50%'],
+        label: { show: false },
+        data: [
+          { name: '在编', value: u.incumbent || 0, itemStyle: { color: '#2563eb' } },
+          { name: '招聘占用', value: u.recruitHold || 0, itemStyle: { color: '#f59e0b' } },
+          { name: '可用缺额', value: u.vacancy || 0, itemStyle: { color: '#e5e8ef' } }
+        ]
+      }]
+    })
+  }
+  if (trendRef.value) {
+    if (!trendChart) trendChart = echarts.init(trendRef.value)
+    const t = data.value.trend || {}
+    trendChart.setOption({
+      grid: { left: 26, right: 8, top: 24, bottom: 20 },
+      tooltip: { trigger: 'axis' },
+      legend: { top: 0, right: 0, itemWidth: 10, itemHeight: 2, textStyle: { fontSize: 11 } },
+      xAxis: { type: 'category', data: t.months || [], axisLabel: { fontSize: 11 }, axisLine: { lineStyle: { color: '#e5e8ef' } } },
+      yAxis: { type: 'value', minInterval: 1, splitLine: { lineStyle: { color: '#f0f2f7' } }, axisLabel: { fontSize: 11 } },
+      series: [
+        { name: '入职', type: 'line', smooth: true, data: t.hired || [], itemStyle: { color: '#15803d' }, areaStyle: { color: 'rgba(21,128,61,.12)' } },
+        { name: '离职', type: 'line', smooth: true, data: t.offboard || [], itemStyle: { color: '#b91c1c' }, areaStyle: { color: 'rgba(185,28,28,.10)' } }
+      ]
+    })
+  }
+}
+
 const centers = ref([])
 
 function onExport() {
-  const q = centerId.value ? '?centerId=' + centerId.value : ''
-  window.open('/api/workbench/export' + q, '_blank')
+  const qs = centerId.value ? '?centerId=' + centerId.value : ''
+  window.open('/api/workbench/export' + qs, '_blank')
 }
 
 const shortcuts = [
@@ -167,6 +227,7 @@ async function load() {
   try {
     const q = centerId.value ? '?centerId=' + centerId.value : ''
     data.value = await request.get('/workbench' + q)
+    renderCharts()
   } finally {
     loading.value = false
   }
@@ -184,14 +245,21 @@ onMounted(async () => {
 
 /* Hero 单行紧凑 */
 .hero {
+  position: relative; overflow: hidden;
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  padding: 10px 18px; margin-bottom: 12px; flex: none;
-  border: 1px solid var(--p-line); border-radius: var(--p-radius);
-  background: linear-gradient(120deg, #fff, #f4f8ff); box-shadow: var(--p-shadow);
+  padding: 12px 20px; margin-bottom: 12px; flex: none;
+  border-radius: var(--p-radius);
+  background: linear-gradient(120deg, #0b1e52 0%, #12308a 55%, #2563eb 100%);
+  box-shadow: 0 8px 24px rgba(11, 30, 82, .28);
+  color: #fff;
 }
-.hero-left { display: flex; align-items: baseline; gap: 14px; }
-.hero h1 { margin: 0; font-size: 18px; }
-.hero p { margin: 0; color: var(--p-muted); font-size: 12px; }
+.hero .aurora { position: absolute; border-radius: 50%; filter: blur(60px); opacity: .5; pointer-events: none; }
+.hero .a1 { width: 280px; height: 280px; background: #3b82f6; top: -140px; right: 12%; }
+.hero .a2 { width: 200px; height: 200px; background: #22d3ee; bottom: -140px; left: 32%; opacity: .3; }
+.hero-left { display: flex; align-items: baseline; gap: 14px; position: relative; z-index: 1; }
+.hero h1 { margin: 0; font-size: 18px; text-shadow: 0 2px 12px rgba(4, 12, 44, .4); }
+.hero p { margin: 0; color: rgba(255, 255, 255, .75); font-size: 12px; }
+.hero-actions { position: relative; z-index: 1; }
 .hero-actions { display: flex; gap: 8px; align-items: center; }
 
 /* 数据卡紧凑 */
@@ -215,7 +283,7 @@ onMounted(async () => {
 .shortcut-chip .icon { width: 20px; height: 20px; border-radius: 6px; background: var(--p-primary-weak); color: var(--p-primary); display: inline-flex; align-items: center; justify-content: center; font-size: 10px; flex: none; }
 
 /* 主区：三列等高撑满剩余视口 */
-.row-main { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 12px; flex: 1; min-height: 0; }
+.row-main { display: grid; grid-template-columns: 1.1fr 1fr 1fr 0.9fr; gap: 12px; flex: 1; min-height: 0; }
 .p-card {
   background: #fff; border: 1px solid var(--p-line); border-radius: var(--p-radius);
   box-shadow: var(--p-shadow); padding: 12px 14px;
@@ -266,6 +334,26 @@ onMounted(async () => {
 .schedule-main { flex: 1; min-width: 0; }
 .schedule-main .title { font-size: 13px; font-weight: 500; }
 .schedule-main .sub { font-size: 12px; color: var(--p-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 洞察列 */
+.insight-card { background: linear-gradient(160deg, #101c3d 0%, #16295f 100%) !important; border: 1px solid rgba(96, 165, 250, .25) !important; color: #dbe7ff; }
+.insight-card .p-card-title { color: #fff; }
+.insight-body { display: flex; flex-direction: column; gap: 14px; }
+.insight-block { background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .08); border-radius: 10px; padding: 12px; }
+.insight-title { font-size: 12px; color: rgba(219, 231, 255, .75); margin-bottom: 8px; }
+.donut { height: 130px; }
+.trend { height: 150px; }
+.insight-note { font-size: 12px; color: rgba(219, 231, 255, .8); text-align: center; margin-top: 2px; }
+
+/* 洞察列 */
+.insight-card { background: linear-gradient(160deg, #101c3d 0%, #16295f 100%) !important; border: 1px solid rgba(96, 165, 250, .25) !important; color: #dbe7ff; }
+.insight-card .p-card-title { color: #fff; }
+.insight-body { display: flex; flex-direction: column; gap: 14px; }
+.insight-block { background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .08); border-radius: 10px; padding: 12px; }
+.insight-title { font-size: 12px; color: rgba(219, 231, 255, .75); margin-bottom: 8px; }
+.donut { height: 130px; }
+.trend { height: 150px; }
+.insight-note { font-size: 12px; color: rgba(219, 231, 255, .8); text-align: center; margin-top: 2px; }
 
 @media (max-width: 1200px) {
   .row-main { grid-template-columns: 1fr 1fr; }
